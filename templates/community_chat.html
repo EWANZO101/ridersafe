@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Community Chat - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col">
+    
+    <!-- Header -->
+    <div class="bg-rider-card border-b border-rider-border px-4 py-3 sticky top-0 z-40">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <a href="{{ url_for('index') }}" class="p-2 -ml-2 text-rider-muted hover:text-rider-text">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </a>
+                <div>
+                    <h1 class="font-display text-xl text-rider-text tracking-wide">COMMUNITY CHAT</h1>
+                    <p class="text-xs text-rider-muted" id="online-count">Public chat for all riders</p>
+                </div>
+            </div>
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('direct_messages_page') }}" class="p-2 bg-rider-surface rounded-lg relative">
+                <svg class="w-6 h-6 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                </svg>
+                <span id="dm-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 bg-rider-danger rounded-full text-xs text-white flex items-center justify-center font-bold"></span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Messages Area -->
+    <div class="flex-1 overflow-y-auto px-4 py-4" id="messages-container">
+        <div class="max-w-lg mx-auto space-y-3" id="messages-list">
+            <div class="text-center py-8 text-rider-muted">
+                <svg class="w-12 h-12 mx-auto mb-3 animate-spin opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <p>Loading messages...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Message Input -->
+    <div class="bg-rider-card border-t border-rider-border px-4 py-3 sticky bottom-0">
+        <div class="max-w-lg mx-auto">
+            {% if current_user.is_authenticated %}
+            <form id="message-form" class="flex gap-3">
+                <input type="text" id="message-input" placeholder="Say something to fellow riders..." maxlength="1000"
+                       class="flex-1 px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                              placeholder-rider-muted focus:border-rider-accent transition-colors"
+                       autocomplete="off">
+                <button type="submit" id="send-btn"
+                        class="px-6 py-3 bg-rider-accent text-white font-bold rounded-xl hover:bg-rider-accent/90 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                    </svg>
+                </button>
+            </form>
+            {% else %}
+            <div class="text-center py-2">
+                <a href="{{ url_for('login') }}" class="text-rider-accent hover:underline">Sign in</a>
+                <span class="text-rider-muted"> to join the conversation</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- User Menu (shown when clicking on a user) -->
+    <div id="user-menu" class="fixed inset-0 bg-black/80 z-50 hidden flex items-end justify-center">
+        <div class="bg-rider-card w-full max-w-lg rounded-t-3xl p-6 animate-slide-up">
+            <div class="w-12 h-1 bg-rider-border rounded-full mx-auto mb-6"></div>
+            <div id="user-menu-content"></div>
+        </div>
+    </div>
+    
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const isAuthenticated = {{ 'true' if current_user.is_authenticated else 'false' }};
+    const currentUserId = {{ current_user.id if current_user.is_authenticated else 'null' }};
+    let messages = [];
+    let pollInterval;
+    let lastMessageId = 0;
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        loadMessages();
+        
+        // Poll for new messages every 3 seconds
+        pollInterval = setInterval(loadMessages, 3000);
+        
+        // Handle form submit
+        const form = document.getElementById('message-form');
+        if (form) {
+            form.addEventListener('submit', sendMessage);
+        }
+        
+        // Pause polling when tab not visible
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                clearInterval(pollInterval);
+            } else {
+                loadMessages();
+                pollInterval = setInterval(loadMessages, 3000);
+            }
+        });
+    });
+    
+    async function loadMessages() {
+        try {
+            const response = await fetch('/api/chat/messages?limit=100');
+            const data = await response.json();
+            
+            renderMessages(data.messages);
+        } catch (err) {
+            console.error('Load messages error:', err);
+        }
+    }
+    
+    function renderMessages(newMessages) {
+        const container = document.getElementById('messages-list');
+        const wasAtBottom = isScrolledToBottom();
+        
+        // Check if we have new messages
+        const lastId = messages.length > 0 ? messages[messages.length - 1].id : 0;
+        const hasNew = newMessages.some(m => m.id > lastId);
+        
+        messages = newMessages;
+        
+        if (messages.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-8 text-rider-muted">
+                    <p>No messages yet. Start the conversation!</p>
+                </div>
+            `;
+            return;
+        }
+        
+        container.innerHTML = messages.map(msg => {
+            const isMine = msg.user_id === currentUserId;
+            const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            if (msg.is_blocked) {
+                return `
+                    <div class="text-center text-sm text-rider-muted py-2">
+                        <em>[Message from blocked user]</em>
+                    </div>
+                `;
+            }
+            
+            return `
+                <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[80%] ${isMine ? 'order-2' : ''}">
+                        ${!isMine ? `
+                            <button onclick="showUserMenu(${msg.user_id}, '${msg.user_name}')" 
+                                    class="text-xs text-rider-accent font-semibold mb-1 hover:underline">
+                                ${msg.user_name}
+                            </button>
+                        ` : ''}
+                        <div class="${isMine 
+                            ? 'bg-rider-accent text-white rounded-2xl rounded-br-md' 
+                            : 'bg-rider-surface border border-rider-border text-rider-text rounded-2xl rounded-bl-md'} 
+                            px-4 py-2">
+                            <p class="break-words">${escapeHtml(msg.message)}</p>
+                            ${msg.location_name ? `<p class="text-xs opacity-70 mt-1">📍 ${msg.location_name}</p>` : ''}
+                        </div>
+                        <p class="text-xs text-rider-muted mt-1 ${isMine ? 'text-right' : ''}">${time}</p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        // Scroll to bottom if was at bottom or has new messages
+        if (wasAtBottom || hasNew) {
+            scrollToBottom();
+        }
+    }
+    
+    async function sendMessage(e) {
+        e.preventDefault();
+        
+        const input = document.getElementById('message-input');
+        const message = input.value.trim();
+        
+        if (!message) return;
+        
+        const btn = document.getElementById('send-btn');
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch('/api/chat/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                input.value = '';
+                // Add message immediately
+                messages.push(data.message);
+                renderMessages(messages);
+            } else {
+                showToast(data.error || 'Failed to send', 'error');
+            }
+        } catch (err) {
+            console.error('Send error:', err);
+            showToast('Failed to send message', 'error');
+        } finally {
+            btn.disabled = false;
+            input.focus();
+        }
+    }
+    
+    function showUserMenu(userId, userName) {
+        if (!isAuthenticated || userId === currentUserId) return;
+        
+        const menu = document.getElementById('user-menu');
+        const content = document.getElementById('user-menu-content');
+        
+        content.innerHTML = `
+            <h3 class="font-display text-xl text-rider-text mb-4">${userName}</h3>
+            <div class="space-y-3">
+                <button onclick="startDM(${userId})" 
+                        class="w-full py-3 bg-rider-accent text-white font-bold rounded-xl">
+                    💬 Send Direct Message
+                </button>
+                <button onclick="blockUser(${userId})" 
+                        class="w-full py-3 bg-rider-surface border border-rider-border text-rider-text rounded-xl">
+                    🚫 Block User
+                </button>
+                <button onclick="closeUserMenu()" 
+                        class="w-full py-3 text-rider-muted">
+                    Cancel
+                </button>
+            </div>
+        `;
+        
+        menu.classList.remove('hidden');
+    }
+    
+    function closeUserMenu() {
+        document.getElementById('user-menu').classList.add('hidden');
+    }
+    
+    async function startDM(userId) {
+        closeUserMenu();
+        
+        // Check if can message
+        try {
+            const response = await fetch(`/api/dm/can-message/${userId}`);
+            const data = await response.json();
+            
+            if (data.can_message) {
+                window.location.href = `/messages?user=${userId}`;
+            } else {
+                showToast('This user does not accept direct messages', 'info');
+            }
+        } catch (err) {
+            showToast('Unable to start conversation', 'error');
+        }
+    }
+    
+    async function blockUser(userId) {
+        closeUserMenu();
+        
+        if (!confirm('Block this user? You won\'t see their messages.')) return;
+        
+        try {
+            const response = await fetch(`/api/chat/block/${userId}`, { method: 'POST' });
+            const data = await response.json();
+            
+            if (data.success) {
+                showToast('User blocked', 'success');
+                loadMessages();
+            }
+        } catch (err) {
+            showToast('Failed to block user', 'error');
+        }
+    }
+    
+    function isScrolledToBottom() {
+        const container = document.getElementById('messages-container');
+        return container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
+    }
+    
+    function scrollToBottom() {
+        const container = document.getElementById('messages-container');
+        container.scrollTop = container.scrollHeight;
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    function showToast(message, type = 'info') {
+        const colors = {
+            'success': 'bg-rider-success/20 border-rider-success text-rider-success',
+            'error': 'bg-rider-danger/20 border-rider-danger text-rider-danger',
+            'info': 'bg-rider-accent/20 border-rider-accent text-rider-accent'
+        };
+        
+        const toast = document.createElement('div');
+        toast.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl border ' + colors[type] + ' shadow-xl z-50';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    // Click outside to close menu
+    document.getElementById('user-menu').addEventListener('click', function(e) {
+        if (e.target === this) closeUserMenu();
+    });
+</script>
+{% endblock %}

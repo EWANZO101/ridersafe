@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}My Groups - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="px-4 pt-6 pb-24">
+    
+    <!-- Header -->
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ url_for('dashboard') }}" 
+           class="w-10 h-10 bg-rider-card border border-rider-border rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </a>
+        <h1 class="font-display text-2xl text-rider-text">MY GROUPS</h1>
+    </div>
+    
+    <!-- Info Banner -->
+    <div class="p-4 bg-cyan-500/10 border border-cyan-500/30 rounded-xl mb-6">
+        <p class="text-cyan-400 text-sm">
+            <strong>💡 Multi-Group Support</strong><br>
+            You can be in multiple groups at once! Each group has its own alerts and members.
+        </p>
+    </div>
+    
+    <!-- Create/Join Buttons -->
+    <div class="grid grid-cols-2 gap-3 mb-6">
+        <a href="{{ url_for('create_group') }}" class="p-4 bg-rider-accent text-white rounded-xl text-center font-bold">
+            ➕ Create Group
+        </a>
+        <button onclick="showJoinModal()" class="p-4 bg-rider-card border border-rider-border rounded-xl text-rider-text font-bold">
+            🔗 Join Group
+        </button>
+    </div>
+    
+    <!-- Groups List -->
+    <div class="space-y-3">
+        {% if groups %}
+            {% for g in groups %}
+            <div class="bg-rider-card border border-rider-border rounded-xl overflow-hidden">
+                <div class="p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display text-lg text-rider-text">{{ g.name }}</h3>
+                            <p class="text-sm text-rider-muted">Code: {{ g.code }}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-2xl">👥</span>
+                            <p class="text-xs text-rider-muted">{{ g.get_member_count() }} members</p>
+                        </div>
+                    </div>
+                    
+                    {% if g.is_admin(current_user) %}
+                    <span class="inline-block mt-2 px-2 py-1 bg-rider-accent/20 text-rider-accent text-xs rounded-lg">Admin</span>
+                    {% endif %}
+                </div>
+                
+                <div class="border-t border-rider-border p-3 flex gap-2">
+                    <a href="{{ url_for('group_settings', code=g.code) }}" class="flex-1 py-2 bg-rider-surface text-rider-text text-center text-sm rounded-lg">
+                        ⚙️ Settings
+                    </a>
+                    <button onclick="shareGroup('{{ g.invite_token }}')" class="flex-1 py-2 bg-rider-surface text-rider-text text-center text-sm rounded-lg">
+                        📤 Invite
+                    </button>
+                    <button onclick="confirmLeave({{ g.id }}, '{{ g.name }}')" class="py-2 px-4 bg-red-500/10 text-red-400 text-sm rounded-lg">
+                        Leave
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="p-8 bg-rider-card border border-rider-border rounded-xl text-center">
+                <span class="text-4xl block mb-3">👥</span>
+                <p class="text-rider-muted mb-4">You're not in any groups yet</p>
+                <p class="text-sm text-rider-muted">Create a group or join one using an invite link</p>
+            </div>
+        {% endif %}
+    </div>
+    
+</div>
+
+<!-- Join Modal -->
+<div id="join-modal" class="fixed inset-0 bg-black/90 z-50 hidden items-center justify-center p-4">
+    <div class="bg-rider-card rounded-2xl w-full max-w-md">
+        <div class="p-4 border-b border-rider-border flex justify-between items-center">
+            <span class="font-display text-lg text-rider-text">JOIN GROUP</span>
+            <button onclick="hideJoinModal()" class="text-rider-muted text-2xl">&times;</button>
+        </div>
+        <div class="p-4">
+            <p class="text-sm text-rider-muted mb-4">Enter the group invite link or code:</p>
+            <input type="text" id="join-input" placeholder="Invite link or code..." 
+                   class="w-full p-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text mb-4">
+            <button onclick="joinGroup()" class="w-full py-3 bg-rider-accent text-white font-bold rounded-xl">
+                Join Group
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function showJoinModal() {
+    document.getElementById('join-modal').classList.remove('hidden');
+    document.getElementById('join-modal').classList.add('flex');
+}
+
+function hideJoinModal() {
+    document.getElementById('join-modal').classList.add('hidden');
+    document.getElementById('join-modal').classList.remove('flex');
+}
+
+function joinGroup() {
+    var input = document.getElementById('join-input').value.trim();
+    if (!input) {
+        alert('Please enter an invite link or code');
+        return;
+    }
+    
+    // Extract token from URL if full link provided
+    var token = input;
+    if (input.includes('/join/')) {
+        token = input.split('/join/')[1].split('?')[0];
+    }
+    
+    // Redirect to join page
+    window.location.href = '/join/' + token;
+}
+
+function shareGroup(token) {
+    var url = window.location.origin + '/join/' + token;
+    
+    if (navigator.share) {
+        navigator.share({
+            title: 'Join my RiderSafe group!',
+            text: 'Join my riding group on RiderSafe',
+            url: url
+        });
+    } else {
+        navigator.clipboard.writeText(url).then(function() {
+            alert('Invite link copied to clipboard!');
+        });
+    }
+}
+
+function confirmLeave(groupId, groupName) {
+    if (confirm('Are you sure you want to leave "' + groupName + '"?\n\nYou will no longer receive alerts from this group.')) {
+        fetch('/api/group/' + groupId + '/leave', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                window.location.reload();
+            } else {
+                alert(data.error || 'Failed to leave group');
+            }
+        })
+        .catch(function() {
+            alert('Error leaving group');
+        });
+    }
+}
+</script>
+{% endblock %}

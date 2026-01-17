@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}{{ group.name }} Chat - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="flex flex-col h-screen max-h-screen">
+    
+    <!-- Header -->
+    <div class="bg-rider-card border-b border-rider-border px-4 py-3 flex items-center gap-3 flex-shrink-0">
+        <a href="{{ url_for('group_settings', code=group.code) }}" 
+           class="w-10 h-10 bg-rider-surface border border-rider-border rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </a>
+        <div class="flex-1">
+            <h1 class="font-display text-xl text-rider-text tracking-wide">{{ group.name|upper }}</h1>
+            <p class="text-xs text-rider-muted"><span id="member-count">{{ group.get_member_count() }}</span> members</p>
+        </div>
+        <a href="{{ url_for('group_map', code=group.code) }}" 
+           class="w-10 h-10 bg-green-500/20 border border-green-500/50 rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+            </svg>
+        </a>
+    </div>
+    
+    <!-- Messages Area -->
+    <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-3" style="padding-bottom: 80px;">
+        <div id="messages-list"></div>
+        <div id="loading" class="text-center text-rider-muted py-4">Loading messages...</div>
+    </div>
+    
+    <!-- Message Input -->
+    <div class="fixed bottom-0 left-0 right-0 bg-rider-card border-t border-rider-border p-3" style="padding-bottom: calc(env(safe-area-inset-bottom) + 12px);">
+        <div class="flex gap-2 max-w-lg mx-auto">
+            <button onclick="shareLocation()" class="w-12 h-12 bg-rider-surface border border-rider-border rounded-xl flex items-center justify-center text-rider-muted hover:text-green-400 transition-colors" title="Share location">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+                </svg>
+            </button>
+            <input type="text" id="message-input" 
+                   placeholder="Message {{ group.name }}..."
+                   class="flex-1 px-4 py-3 bg-rider-bg border border-rider-border rounded-xl text-rider-text placeholder-rider-muted focus:border-cyan-500 focus:outline-none"
+                   onkeypress="if(event.key==='Enter')sendMessage()">
+            <button onclick="sendMessage()" class="w-12 h-12 bg-cyan-500 rounded-xl flex items-center justify-center text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const GROUP_ID = {{ group.id }};
+let lastMessageId = 0;
+let isLoading = false;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadMessages();
+    setInterval(loadNewMessages, 3000);
+});
+
+function loadMessages() {
+    fetch('/api/group/' + GROUP_ID + '/messages?limit=50')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('loading').style.display = 'none';
+            const list = document.getElementById('messages-list');
+            list.innerHTML = '';
+            
+            if (data.messages && data.messages.length > 0) {
+                data.messages.forEach(m => {
+                    list.appendChild(createMessageElement(m));
+                    if (m.id > lastMessageId) lastMessageId = m.id;
+                });
+                scrollToBottom();
+            } else {
+                list.innerHTML = '<div class="text-center text-rider-muted py-8">No messages yet. Say hello! 👋</div>';
+            }
+        })
+        .catch(err => {
+            document.getElementById('loading').textContent = 'Failed to load messages';
+        });
+}
+
+function loadNewMessages() {
+    if (isLoading) return;
+    
+    fetch('/api/group/' + GROUP_ID + '/messages?limit=20')
+        .then(r => r.json())
+        .then(data => {
+            if (data.messages) {
+                const list = document.getElementById('messages-list');
+                let newMessages = false;
+                
+                data.messages.forEach(m => {
+                    if (m.id > lastMessageId) {
+                        list.appendChild(createMessageElement(m));
+                        lastMessageId = m.id;
+                        newMessages = true;
+                    }
+                });
+                
+                if (newMessages) scrollToBottom();
+            }
+        });
+}
+
+function createMessageElement(m) {
+    const div = document.createElement('div');
+    div.className = 'flex ' + (m.is_mine ? 'justify-end' : 'justify-start');
+    
+    let content = escapeHtml(m.message);
+    
+    // Handle location messages
+    if (m.message_type === 'location' && m.lat && m.lng) {
+        content = `<a href="https://maps.google.com/?q=${m.lat},${m.lng}" target="_blank" class="flex items-center gap-2 text-green-400 underline">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
+            📍 Shared Location
+        </a>`;
+    }
+    
+    div.innerHTML = `
+        <div class="max-w-[80%] ${m.is_mine ? 'bg-cyan-600' : 'bg-rider-card border border-rider-border'} rounded-2xl px-4 py-2">
+            ${!m.is_mine ? '<p class="text-xs text-cyan-400 font-medium mb-1">' + escapeHtml(m.user_name) + '</p>' : ''}
+            <p class="text-rider-text ${m.is_mine ? 'text-white' : ''}">${content}</p>
+            <p class="text-xs ${m.is_mine ? 'text-cyan-200' : 'text-rider-muted'} mt-1">${formatTime(m.created_at)}</p>
+        </div>
+    `;
+    return div;
+}
+
+function sendMessage() {
+    const input = document.getElementById('message-input');
+    const message = input.value.trim();
+    
+    if (!message) return;
+    
+    input.disabled = true;
+    
+    fetch('/api/group/' + GROUP_ID + '/messages', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ message: message, type: 'text' })
+    })
+    .then(r => r.json())
+    .then(data => {
+        input.disabled = false;
+        if (data.success) {
+            input.value = '';
+            const list = document.getElementById('messages-list');
+            list.appendChild(createMessageElement(data.message));
+            lastMessageId = data.message.id;
+            scrollToBottom();
+        } else {
+            alert(data.error || 'Failed to send');
+        }
+    })
+    .catch(() => {
+        input.disabled = false;
+        alert('Error sending message');
+    });
+}
+
+function shareLocation() {
+    if (!navigator.geolocation) {
+        alert('Location not supported');
+        return;
+    }
+    
+    navigator.geolocation.getCurrentPosition(
+        pos => {
+            fetch('/api/group/' + GROUP_ID + '/messages', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    message: '📍 Shared my location',
+                    type: 'location',
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    const list = document.getElementById('messages-list');
+                    list.appendChild(createMessageElement(data.message));
+                    lastMessageId = data.message.id;
+                    scrollToBottom();
+                }
+            });
+        },
+        err => alert('Could not get location')
+    );
+}
+
+function scrollToBottom() {
+    const container = document.getElementById('messages-container');
+    container.scrollTop = container.scrollHeight;
+}
+
+function formatTime(isoString) {
+    const d = new Date(isoString);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+{% endblock %}

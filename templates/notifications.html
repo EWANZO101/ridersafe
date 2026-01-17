@@ -1,0 +1,453 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto px-4 py-6 pb-24">
+    
+    <!-- Header -->
+    <div class="flex items-center gap-3 mb-6">
+        <a href="{{ url_for('profile') }}" class="p-2 -ml-2 text-rider-muted hover:text-rider-text">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </a>
+        <h1 class="font-display text-2xl text-rider-text">NOTIFICATIONS</h1>
+    </div>
+    
+    <!-- Push Notification Status -->
+    <div class="mb-6 p-4 bg-rider-card border border-rider-border rounded-2xl">
+        <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+                <div id="notif-status-icon" class="w-12 h-12 bg-rider-muted/20 rounded-full flex items-center justify-center">
+                    <span class="text-2xl">🔔</span>
+                </div>
+                <div>
+                    <p class="font-bold text-rider-text">Push Notifications</p>
+                    <p class="text-sm text-rider-muted" id="notif-status-text">Checking status...</p>
+                </div>
+            </div>
+        </div>
+        
+        <button id="enable-btn" onclick="enableNotifications()" 
+                class="w-full py-3 bg-rider-accent text-white font-bold rounded-xl hidden">
+            🔔 Enable Notifications
+        </button>
+        
+        <button id="disable-btn" onclick="disableNotifications()" 
+                class="w-full py-3 bg-rider-surface border border-rider-border text-rider-muted rounded-xl hidden">
+            Disable Notifications
+        </button>
+        
+        <div id="notif-blocked" class="hidden">
+            <p class="text-sm text-rider-warning mb-3">Notifications are blocked by your browser.</p>
+            <div class="p-3 bg-rider-surface rounded-xl text-sm text-rider-muted" id="unblock-instructions"></div>
+        </div>
+    </div>
+    
+    <!-- Emergency Notice -->
+    <div class="mb-6 p-4 bg-rider-danger/10 border border-rider-danger/30 rounded-2xl">
+        <div class="flex gap-3">
+            <span class="text-2xl">🚨</span>
+            <div>
+                <p class="font-bold text-rider-text">Emergency Alerts Always On</p>
+                <p class="text-sm text-rider-muted mt-1">
+                    Rider Down and SOS alerts will <strong class="text-rider-text">always</strong> notify you, 
+                    even if other notifications are off. These are critical safety alerts.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Preferences -->
+    <div class="space-y-3">
+        <h2 class="font-display text-lg text-rider-text mb-2">NOTIFICATION TYPES</h2>
+        
+        <!-- Group Alerts (Rider Down) -->
+        <div class="p-4 bg-rider-card border border-rider-border rounded-xl">
+            <div class="flex justify-between items-start">
+                <div class="flex gap-3">
+                    <span class="text-xl">🆘</span>
+                    <div>
+                        <p class="font-medium text-rider-text">Group Emergency Alerts</p>
+                        <p class="text-xs text-rider-muted">When someone in your group triggers SOS</p>
+                    </div>
+                </div>
+                <div class="px-2 py-1 bg-rider-danger/20 rounded text-xs text-rider-danger font-bold">ALWAYS ON</div>
+            </div>
+        </div>
+        
+        <!-- Group Messages -->
+        <div class="p-4 bg-rider-card border border-rider-border rounded-xl">
+            <div class="flex justify-between items-center">
+                <div class="flex gap-3">
+                    <span class="text-xl">💬</span>
+                    <div>
+                        <p class="font-medium text-rider-text">Group Messages</p>
+                        <p class="text-xs text-rider-muted">Chat messages from your group</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="notify-group-msg" class="sr-only peer" 
+                           {% if current_user.notify_group_messages %}checked{% endif %}
+                           onchange="saveNotifPref('notify_group_messages', this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-rider-accent after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+        </div>
+        
+        <!-- Direct Messages -->
+        <div class="p-4 bg-rider-card border border-rider-border rounded-xl">
+            <div class="flex justify-between items-center">
+                <div class="flex gap-3">
+                    <span class="text-xl">📨</span>
+                    <div>
+                        <p class="font-medium text-rider-text">Direct Messages</p>
+                        <p class="text-xs text-rider-muted">Private messages from other riders</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="notify-dm" class="sr-only peer"
+                           {% if current_user.notify_direct_messages %}checked{% endif %}
+                           onchange="saveNotifPref('notify_direct_messages', this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-purple-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+        </div>
+        
+        <!-- Road Reports -->
+        <div class="p-4 bg-rider-card border border-rider-border rounded-xl">
+            <div class="flex justify-between items-center">
+                <div class="flex gap-3">
+                    <span class="text-xl">🚔</span>
+                    <div>
+                        <p class="font-medium text-rider-text">Road Hazard Reports</p>
+                        <p class="text-xs text-rider-muted">Police, crashes, debris near you</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="notify-hazard" class="sr-only peer"
+                           {% if current_user.notify_road_reports %}checked{% endif %}
+                           onchange="saveNotifPref('notify_road_reports', this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-yellow-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+        </div>
+        
+        <!-- Nearby Rider Alerts -->
+        <div class="p-4 bg-rider-card border border-rider-border rounded-xl">
+            <div class="flex justify-between items-center">
+                <div class="flex gap-3">
+                    <span class="text-xl">📍</span>
+                    <div>
+                        <p class="font-medium text-rider-text">Nearby Rider Alerts</p>
+                        <p class="text-xs text-rider-muted">When someone nearby needs help</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="notify-nearby" class="sr-only peer"
+                           {% if current_user.notify_community_nearby %}checked{% endif %}
+                           onchange="saveNotifPref('notify_community_nearby', this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-cyan-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sound & Vibration -->
+    <div class="mt-6 space-y-3">
+        <h2 class="font-display text-lg text-rider-text mb-2">SOUND & VIBRATION</h2>
+        
+        <div class="p-4 bg-rider-card border border-rider-border rounded-xl">
+            <div class="flex justify-between items-center">
+                <div class="flex gap-3">
+                    <span class="text-xl">🔊</span>
+                    <div>
+                        <p class="font-medium text-rider-text">Sound</p>
+                        <p class="text-xs text-rider-muted">Play sound for notifications</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="notify-sound" class="sr-only peer"
+                           {% if current_user.notify_sound %}checked{% endif %}
+                           onchange="saveNotifPref('notify_sound', this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-rider-accent after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+        </div>
+        
+        <div class="p-4 bg-rider-card border border-rider-border rounded-xl">
+            <div class="flex justify-between items-center">
+                <div class="flex gap-3">
+                    <span class="text-xl">📳</span>
+                    <div>
+                        <p class="font-medium text-rider-text">Vibration</p>
+                        <p class="text-xs text-rider-muted">Vibrate for notifications</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="notify-vibrate" class="sr-only peer"
+                           {% if current_user.notify_vibrate %}checked{% endif %}
+                           onchange="saveNotifPref('notify_vibrate', this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-rider-accent after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Test Notification -->
+    <div class="mt-6">
+        <button onclick="sendTestNotification()" class="w-full py-3 bg-rider-surface border border-rider-border text-rider-text rounded-xl hover:bg-rider-card transition-colors">
+            🔔 Send Test Notification
+        </button>
+    </div>
+    
+    <!-- Setup Instructions -->
+    <div class="mt-6 p-4 bg-rider-surface rounded-2xl">
+        <h3 class="font-bold text-rider-text mb-3">📱 For Best Results</h3>
+        <ul class="text-sm text-rider-muted space-y-2">
+            <li class="flex gap-2">
+                <span class="text-rider-success">✓</span>
+                <span>Install RiderSafe to your home screen</span>
+            </li>
+            <li class="flex gap-2">
+                <span class="text-rider-success">✓</span>
+                <span>Keep notifications enabled in system settings</span>
+            </li>
+            <li class="flex gap-2">
+                <span class="text-rider-success">✓</span>
+                <span>Allow "Critical Alerts" or "Time Sensitive" notifications</span>
+            </li>
+            <li class="flex gap-2">
+                <span class="text-rider-success">✓</span>
+                <span>Don't put RiderSafe in Do Not Disturb exclusions</span>
+            </li>
+        </ul>
+        
+        <div class="mt-4 p-3 bg-rider-card rounded-xl" id="device-setup"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Check notification permission status
+document.addEventListener('DOMContentLoaded', function() {
+    checkNotificationStatus();
+    loadDeviceSetup();
+});
+
+function checkNotificationStatus() {
+    var statusIcon = document.getElementById('notif-status-icon');
+    var statusText = document.getElementById('notif-status-text');
+    var enableBtn = document.getElementById('enable-btn');
+    var disableBtn = document.getElementById('disable-btn');
+    var blockedDiv = document.getElementById('notif-blocked');
+    
+    if (!('Notification' in window)) {
+        statusIcon.innerHTML = '<span class="text-2xl">❌</span>';
+        statusText.textContent = 'Not supported on this browser';
+        return;
+    }
+    
+    if (!('serviceWorker' in navigator)) {
+        statusIcon.innerHTML = '<span class="text-2xl">❌</span>';
+        statusText.textContent = 'Service workers not supported';
+        return;
+    }
+    
+    var permission = Notification.permission;
+    
+    if (permission === 'granted') {
+        statusIcon.innerHTML = '<span class="text-2xl">✅</span>';
+        statusText.textContent = 'Notifications enabled';
+        statusText.className = 'text-sm text-rider-success';
+        disableBtn.classList.remove('hidden');
+    } else if (permission === 'denied') {
+        statusIcon.innerHTML = '<span class="text-2xl">🚫</span>';
+        statusText.textContent = 'Notifications blocked';
+        statusText.className = 'text-sm text-rider-danger';
+        blockedDiv.classList.remove('hidden');
+        showUnblockInstructions();
+    } else {
+        statusIcon.innerHTML = '<span class="text-2xl">🔔</span>';
+        statusText.textContent = 'Click to enable notifications';
+        enableBtn.classList.remove('hidden');
+    }
+}
+
+function showUnblockInstructions() {
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    var isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+    var isAndroid = /Android/.test(navigator.userAgent);
+    
+    var html = '';
+    if (isIOS && isSafari) {
+        html = '<p class="font-medium text-rider-text mb-1">To enable on iPhone:</p>' +
+            '<ol class="list-decimal list-inside space-y-1">' +
+            '<li>Open <b>Settings</b></li>' +
+            '<li>Scroll to <b>Safari</b></li>' +
+            '<li>Tap <b>Notifications</b></li>' +
+            '<li>Find <b>rider.opslabsystems.cloud</b></li>' +
+            '<li>Enable <b>Allow Notifications</b></li>' +
+            '</ol>';
+    } else if (isAndroid) {
+        html = '<p class="font-medium text-rider-text mb-1">To enable on Android:</p>' +
+            '<ol class="list-decimal list-inside space-y-1">' +
+            '<li>Tap the <b>🔒 lock</b> icon in address bar</li>' +
+            '<li>Tap <b>Site settings</b></li>' +
+            '<li>Tap <b>Notifications</b></li>' +
+            '<li>Select <b>Allow</b></li>' +
+            '</ol>';
+    } else {
+        html = '<p class="font-medium text-rider-text mb-1">To enable:</p>' +
+            '<p>Click the lock icon in your address bar and allow notifications.</p>';
+    }
+    
+    document.getElementById('unblock-instructions').innerHTML = html;
+}
+
+async function enableNotifications() {
+    try {
+        // Request permission
+        var permission = await Notification.requestPermission();
+        
+        if (permission !== 'granted') {
+            alert('Please allow notifications in your browser settings');
+            checkNotificationStatus();
+            return;
+        }
+        
+        // Get service worker registration
+        var registration = await navigator.serviceWorker.ready;
+        
+        // Get VAPID public key
+        var keyResponse = await fetch('/api/vapid-public-key');
+        var keyData = await keyResponse.json();
+        
+        // Subscribe to push
+        var subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+        });
+        
+        // Send subscription to server
+        await fetch('/api/push-subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: subscription.toJSON() })
+        });
+        
+        alert('Notifications enabled!');
+        checkNotificationStatus();
+        
+    } catch (err) {
+        console.error('Enable notifications error:', err);
+        alert('Could not enable notifications: ' + err.message);
+    }
+}
+
+async function disableNotifications() {
+    try {
+        var registration = await navigator.serviceWorker.ready;
+        var subscription = await registration.pushManager.getSubscription();
+        
+        if (subscription) {
+            await subscription.unsubscribe();
+        }
+        
+        await fetch('/api/push-unsubscribe', { method: 'POST' });
+        
+        alert('Notifications disabled');
+        checkNotificationStatus();
+        
+    } catch (err) {
+        console.error('Disable error:', err);
+    }
+}
+
+function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = window.atob(base64);
+    var outputArray = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+}
+
+function saveNotifPref(key, value) {
+    fetch('/api/notification-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: value })
+    }).then(function() {
+        showToast('Setting saved', 'success');
+    });
+}
+
+async function sendTestNotification() {
+    if (Notification.permission !== 'granted') {
+        alert('Please enable notifications first');
+        return;
+    }
+    
+    // Use service worker to show notification
+    var registration = await navigator.serviceWorker.ready;
+    
+    registration.showNotification('🔔 Test Notification', {
+        body: 'Notifications are working! This is how alerts will appear.',
+        icon: '/static/icons/icon-192.png',
+        badge: '/static/icons/icon-192.png',
+        vibrate: [100, 50, 100],
+        tag: 'test-notification'
+    });
+}
+
+function loadDeviceSetup() {
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    var isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+    var isAndroid = /Android/.test(navigator.userAgent);
+    
+    var html = '';
+    if (isIOS) {
+        html = '<p class="font-medium text-rider-text mb-2">📱 iPhone Setup</p>' +
+            '<p class="text-xs text-rider-muted">For notifications on lock screen:</p>' +
+            '<ol class="text-xs text-rider-muted mt-1 list-decimal list-inside space-y-1">' +
+            '<li>Install RiderSafe to home screen first</li>' +
+            '<li>Go to Settings → Notifications → RiderSafe</li>' +
+            '<li>Enable "Allow Notifications"</li>' +
+            '<li>Enable "Time Sensitive Notifications"</li>' +
+            '<li>Set "Show on Lock Screen"</li>' +
+            '</ol>' +
+            '<p class="text-xs text-rider-warning mt-2">⚠️ iOS 16.4+ required for web push notifications</p>';
+    } else if (isAndroid) {
+        html = '<p class="font-medium text-rider-text mb-2">🤖 Android Setup</p>' +
+            '<p class="text-xs text-rider-muted">For best notification delivery:</p>' +
+            '<ol class="text-xs text-rider-muted mt-1 list-decimal list-inside space-y-1">' +
+            '<li>Install RiderSafe to home screen</li>' +
+            '<li>Go to Settings → Apps → RiderSafe/Chrome</li>' +
+            '<li>Enable all notification categories</li>' +
+            '<li>Disable battery optimization for the app</li>' +
+            '</ol>';
+    } else {
+        html = '<p class="font-medium text-rider-text mb-2">💻 Desktop</p>' +
+            '<p class="text-xs text-rider-muted">Notifications will appear in your system tray.</p>';
+    }
+    
+    document.getElementById('device-setup').innerHTML = html;
+}
+
+function showToast(msg, type) {
+    var colors = { success: 'bg-green-500', error: 'bg-red-500', info: 'bg-blue-500' };
+    var toast = document.createElement('div');
+    toast.className = 'fixed top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl text-white text-sm z-50 ' + (colors[type] || colors.info);
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(function() {
+        toast.remove();
+    }, 2000);
+}
+</script>
+{% endblock %}

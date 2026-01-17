@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}Quick Login - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col justify-center px-6 py-12">
+    <div class="max-w-sm w-full mx-auto">
+        
+        <!-- User Avatar -->
+        <div class="text-center mb-8">
+            <div class="w-24 h-24 bg-rider-accent/20 border-2 border-rider-accent rounded-full 
+                        flex items-center justify-center mx-auto mb-4">
+                <span class="text-4xl font-display text-rider-accent" id="user-initial">
+                    {{ saved_email[0]|upper if saved_email else '?' }}
+                </span>
+            </div>
+            <h1 class="font-display text-2xl text-rider-text tracking-wide" id="user-name">Welcome back</h1>
+            <p class="text-rider-muted text-sm" id="user-email">{{ saved_email }}</p>
+        </div>
+        
+        <!-- Biometric Login (Face ID / Touch ID) -->
+        <div id="biometric-section" class="mb-4 hidden">
+            <button onclick="startBiometricLogin()" id="biometric-btn"
+                    class="w-full py-5 bg-rider-card border-2 border-rider-accent rounded-xl
+                           flex items-center justify-center gap-4 hover:bg-rider-accent/10 transition-colors">
+                <div class="w-14 h-14 bg-rider-accent rounded-2xl flex items-center justify-center">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                </div>
+                <div class="text-left">
+                    <p class="font-bold text-rider-text text-lg">Use Face ID</p>
+                    <p class="text-sm text-rider-muted">Sign in with biometrics</p>
+                </div>
+            </button>
+        </div>
+        
+        <!-- PIN Login -->
+        <div id="pin-section" class="mb-4 hidden">
+            <div class="bg-rider-card border border-rider-border rounded-xl p-5">
+                <p class="text-center text-rider-muted mb-4">Enter your PIN</p>
+                
+                <!-- PIN Display -->
+                <div class="flex justify-center gap-3 mb-6">
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border hidden"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border hidden"></div>
+                </div>
+                
+                <!-- PIN Keypad -->
+                <div class="grid grid-cols-3 gap-3">
+                    {% for num in ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] %}
+                    {% if num %}
+                    <button onclick="{% if num == 'del' %}deletePin(){% else %}enterPin('{{ num }}'){% endif %}"
+                            class="py-4 {% if num == 'del' %}bg-rider-surface{% else %}bg-rider-bg{% endif %} 
+                                   border border-rider-border rounded-xl text-xl font-bold text-rider-text
+                                   hover:bg-rider-accent/20 active:bg-rider-accent/30 transition-colors">
+                        {% if num == 'del' %}
+                        <svg class="w-6 h-6 mx-auto text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"/>
+                        </svg>
+                        {% else %}
+                        {{ num }}
+                        {% endif %}
+                    </button>
+                    {% else %}
+                    <div></div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                
+                <p id="pin-error" class="text-rider-danger text-sm text-center mt-4 hidden"></p>
+            </div>
+        </div>
+        
+        <!-- Divider -->
+        <div class="flex items-center gap-4 my-6">
+            <div class="flex-1 h-px bg-rider-border"></div>
+            <span class="text-rider-muted text-sm">or</span>
+            <div class="flex-1 h-px bg-rider-border"></div>
+        </div>
+        
+        <!-- Use Password Link -->
+        <a href="{{ url_for('login') }}" 
+           class="block w-full py-3 bg-rider-surface border border-rider-border rounded-xl
+                  text-center text-rider-text font-medium hover:bg-rider-border transition-colors">
+            Sign in with password
+        </a>
+        
+        <!-- Switch Account -->
+        <button onclick="switchAccount()" 
+                class="w-full text-center mt-4 text-rider-muted text-sm hover:text-rider-accent transition-colors">
+            Not {{ saved_email }}? Switch account
+        </button>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const savedEmail = '{{ saved_email }}';
+    let currentPin = '';
+    let hasBiometric = false;
+    let hasPin = false;
+    let userName = '';
+    
+    // Check what quick login options are available
+    async function checkLoginOptions() {
+        try {
+            const response = await fetch('/api/quick-login/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: savedEmail })
+            });
+            
+            const data = await response.json();
+            
+            if (!data.exists || !data.quick_login_enabled) {
+                // No quick login, redirect to regular login
+                window.location.href = '/login';
+                return;
+            }
+            
+            hasBiometric = data.has_biometric;
+            hasPin = data.has_pin;
+            userName = data.name || savedEmail;
+            
+            // Update UI
+            document.getElementById('user-name').textContent = userName.split(' ')[0];
+            document.getElementById('user-initial').textContent = userName[0].toUpperCase();
+            
+            if (hasBiometric && window.PublicKeyCredential) {
+                document.getElementById('biometric-section').classList.remove('hidden');
+                // Auto-trigger biometric on load
+                setTimeout(() => startBiometricLogin(), 500);
+            }
+            
+            if (hasPin) {
+                document.getElementById('pin-section').classList.remove('hidden');
+            }
+            
+            if (!hasBiometric && !hasPin) {
+                // No quick login methods, go to regular login
+                window.location.href = '/login';
+            }
+            
+        } catch (err) {
+            console.error('Check login options failed:', err);
+            window.location.href = '/login';
+        }
+    }
+    
+    // Biometric login with WebAuthn
+    async function startBiometricLogin() {
+        const btn = document.getElementById('biometric-btn');
+        btn.disabled = true;
+        
+        try {
+            // Get login options from server
+            const optionsResponse = await fetch('/api/webauthn/login-options', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: savedEmail })
+            });
+            
+            if (!optionsResponse.ok) {
+                throw new Error('Failed to get login options');
+            }
+            
+            const options = await optionsResponse.json();
+            
+            // Convert base64url strings to ArrayBuffer
+            options.challenge = base64urlToBuffer(options.challenge);
+            options.allowCredentials = options.allowCredentials.map(cred => ({
+                ...cred,
+                id: base64urlToBuffer(cred.id)
+            }));
+            
+            // Request credential
+            const credential = await navigator.credentials.get({
+                publicKey: options
+            });
+            
+            // Send credential to server
+            const loginResponse = await fetch('/api/webauthn/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    credential: {
+                        id: bufferToBase64url(credential.rawId),
+                        type: credential.type
+                    }
+                })
+            });
+            
+            const loginData = await loginResponse.json();
+            
+            if (loginData.success) {
+                window.location.href = loginData.redirect || '/dashboard';
+            } else {
+                showError(loginData.error || 'Biometric login failed');
+            }
+            
+        } catch (err) {
+            console.error('Biometric login error:', err);
+            if (err.name === 'NotAllowedError') {
+                showError('Biometric authentication cancelled');
+            } else {
+                showError('Biometric login failed. Try PIN or password.');
+            }
+        } finally {
+            btn.disabled = false;
+        }
+    }
+    
+    // PIN entry
+    function enterPin(digit) {
+        if (currentPin.length >= 6) return;
+        
+        currentPin += digit;
+        updatePinDisplay();
+        
+        // Auto-submit when PIN is complete (4-6 digits)
+        if (currentPin.length >= 4) {
+            // Small delay to show the last dot
+            setTimeout(() => attemptPinLogin(), 300);
+        }
+    }
+    
+    function deletePin() {
+        currentPin = currentPin.slice(0, -1);
+        updatePinDisplay();
+        document.getElementById('pin-error').classList.add('hidden');
+    }
+    
+    function updatePinDisplay() {
+        const dots = document.querySelectorAll('.pin-dot');
+        dots.forEach((dot, i) => {
+            if (i < currentPin.length) {
+                dot.classList.remove('bg-rider-border');
+                dot.classList.add('bg-rider-accent');
+            } else {
+                dot.classList.add('bg-rider-border');
+                dot.classList.remove('bg-rider-accent');
+            }
+        });
+    }
+    
+    async function attemptPinLogin() {
+        try {
+            const response = await fetch('/api/pin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: savedEmail,
+                    pin: currentPin
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                window.location.href = data.redirect || '/dashboard';
+            } else {
+                showError(data.error || 'Invalid PIN');
+                currentPin = '';
+                updatePinDisplay();
+                // Shake animation
+                document.getElementById('pin-section').classList.add('animate-shake');
+                setTimeout(() => {
+                    document.getElementById('pin-section').classList.remove('animate-shake');
+                }, 500);
+            }
+            
+        } catch (err) {
+            console.error('PIN login error:', err);
+            showError('Login failed. Please try again.');
+            currentPin = '';
+            updatePinDisplay();
+        }
+    }
+    
+    function showError(message) {
+        const errorEl = document.getElementById('pin-error');
+        errorEl.textContent = message;
+        errorEl.classList.remove('hidden');
+    }
+    
+    function switchAccount() {
+        // Clear the saved email cookie and redirect
+        document.cookie = 'ridersafe_email=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+        window.location.href = '/login';
+    }
+    
+    // Helper functions for WebAuthn
+    function base64urlToBuffer(base64url) {
+        const padding = '='.repeat((4 - base64url.length % 4) % 4);
+        const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/') + padding;
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+    
+    function bufferToBase64url(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    }
+    
+    // Initialize on load
+    checkLoginOptions();
+</script>
+
+<style>
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-10px); }
+        75% { transform: translateX(10px); }
+    }
+    .animate-shake {
+        animation: shake 0.3s ease-in-out 2;
+    }
+</style>
+{% endblock %}

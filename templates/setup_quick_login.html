@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block title %}Setup Quick Login - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col justify-center px-6 py-12">
+    <div class="max-w-sm w-full mx-auto">
+        
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="w-20 h-20 bg-rider-accent/20 border-2 border-rider-accent rounded-2xl 
+                        flex items-center justify-center mx-auto mb-4">
+                <svg class="w-10 h-10 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+            </div>
+            <h1 class="font-display text-3xl text-rider-text tracking-wide">QUICK LOGIN</h1>
+            <p class="text-rider-muted mt-2">Set up faster sign-in for next time</p>
+        </div>
+        
+        <!-- Biometric Option -->
+        <div id="biometric-option" class="mb-4">
+            <button onclick="setupBiometric()" id="biometric-setup-btn"
+                    class="w-full p-5 bg-rider-card border-2 border-rider-border rounded-xl
+                           flex items-center gap-4 hover:border-rider-accent transition-colors text-left">
+                <div class="w-14 h-14 bg-rider-accent/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-8 h-8 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <p class="font-bold text-rider-text text-lg">Face ID / Touch ID</p>
+                    <p class="text-sm text-rider-muted">Use biometrics to sign in instantly</p>
+                </div>
+                <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- PIN Option -->
+        <div id="pin-option" class="mb-4">
+            <button onclick="showPinSetup()" id="pin-setup-btn"
+                    class="w-full p-5 bg-rider-card border-2 border-rider-border rounded-xl
+                           flex items-center gap-4 hover:border-rider-accent transition-colors text-left">
+                <div class="w-14 h-14 bg-rider-warning/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-8 h-8 text-rider-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <p class="font-bold text-rider-text text-lg">Set up PIN</p>
+                    <p class="text-sm text-rider-muted">Use a 4-6 digit code</p>
+                </div>
+                <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- PIN Setup Form (hidden by default) -->
+        <div id="pin-setup-form" class="hidden mb-4">
+            <div class="bg-rider-card border border-rider-border rounded-xl p-5">
+                <h3 class="font-display text-lg text-rider-text text-center mb-2">CREATE PIN</h3>
+                <p class="text-sm text-rider-muted text-center mb-4" id="pin-instruction">Enter a 4-6 digit PIN</p>
+                
+                <!-- PIN Display -->
+                <div class="flex justify-center gap-3 mb-6">
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                    <div class="pin-dot w-4 h-4 rounded-full bg-rider-border"></div>
+                </div>
+                
+                <!-- PIN Keypad -->
+                <div class="grid grid-cols-3 gap-3">
+                    {% for num in ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] %}
+                    {% if num %}
+                    <button onclick="{% if num == 'del' %}deleteSetupPin(){% else %}enterSetupPin('{{ num }}'){% endif %}" type="button"
+                            class="py-4 {% if num == 'del' %}bg-rider-surface{% else %}bg-rider-bg{% endif %} 
+                                   border border-rider-border rounded-xl text-xl font-bold text-rider-text
+                                   hover:bg-rider-accent/20 active:bg-rider-accent/30 transition-colors">
+                        {% if num == 'del' %}
+                        <svg class="w-6 h-6 mx-auto text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"/>
+                        </svg>
+                        {% else %}
+                        {{ num }}
+                        {% endif %}
+                    </button>
+                    {% else %}
+                    <div></div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                
+                <button onclick="confirmPin()" id="confirm-pin-btn"
+                        class="w-full mt-4 py-3 bg-rider-accent text-white font-bold rounded-xl hidden">
+                    Confirm PIN
+                </button>
+                
+                <button onclick="hidePinSetup()" 
+                        class="w-full mt-3 py-2 text-rider-muted text-sm hover:text-rider-text transition-colors">
+                    Cancel
+                </button>
+            </div>
+        </div>
+        
+        <!-- Success Message -->
+        <div id="success-message" class="hidden mb-6">
+            <div class="bg-rider-success/20 border border-rider-success/40 rounded-xl p-5 text-center">
+                <div class="w-16 h-16 bg-rider-success rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <p class="font-bold text-rider-success text-lg" id="success-text">Quick login enabled!</p>
+            </div>
+        </div>
+        
+        <!-- Skip Button -->
+        <div class="mt-8 text-center">
+            <button onclick="skipSetup()" id="skip-btn"
+                    class="text-rider-muted hover:text-rider-text transition-colors">
+                Skip for now
+            </button>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const nextPage = '{{ next_page }}';
+    let setupPin = '';
+    let confirmPinMode = false;
+    let firstPin = '';
+    
+    // Check if biometrics are available
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!window.PublicKeyCredential) {
+            document.getElementById('biometric-option').classList.add('hidden');
+        } else {
+            try {
+                const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+                if (!available) {
+                    document.getElementById('biometric-option').classList.add('hidden');
+                }
+            } catch (e) {
+                document.getElementById('biometric-option').classList.add('hidden');
+            }
+        }
+    });
+    
+    // Setup biometric (Face ID / Touch ID)
+    async function setupBiometric() {
+        const btn = document.getElementById('biometric-setup-btn');
+        btn.disabled = true;
+        
+        try {
+            // Get registration options
+            const optionsResponse = await fetch('/api/webauthn/register-options', {
+                method: 'POST'
+            });
+            
+            const options = await optionsResponse.json();
+            
+            // Convert base64url strings to ArrayBuffer
+            options.challenge = base64urlToBuffer(options.challenge);
+            options.user.id = base64urlToBuffer(options.user.id);
+            
+            // Create credential
+            const credential = await navigator.credentials.create({
+                publicKey: options
+            });
+            
+            // Send to server
+            const registerResponse = await fetch('/api/webauthn/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    credential: {
+                        id: bufferToBase64url(credential.rawId),
+                        publicKey: bufferToBase64url(credential.response.getPublicKey ? 
+                            credential.response.getPublicKey() : new ArrayBuffer(0)),
+                        type: credential.type
+                    }
+                })
+            });
+            
+            const registerData = await registerResponse.json();
+            
+            if (registerData.success) {
+                showSuccess('Face ID / Touch ID enabled!');
+                setTimeout(() => {
+                    window.location.href = nextPage;
+                }, 1500);
+            } else {
+                showError(registerData.error || 'Setup failed');
+            }
+            
+        } catch (err) {
+            console.error('Biometric setup error:', err);
+            if (err.name === 'NotAllowedError') {
+                showError('Biometric setup cancelled');
+            } else {
+                showError('Biometric setup failed. Try setting up a PIN instead.');
+            }
+        } finally {
+            btn.disabled = false;
+        }
+    }
+    
+    // PIN Setup
+    function showPinSetup() {
+        document.getElementById('biometric-option').classList.add('hidden');
+        document.getElementById('pin-option').classList.add('hidden');
+        document.getElementById('pin-setup-form').classList.remove('hidden');
+        setupPin = '';
+        confirmPinMode = false;
+        firstPin = '';
+        updateSetupPinDisplay();
+    }
+    
+    function hidePinSetup() {
+        document.getElementById('biometric-option').classList.remove('hidden');
+        document.getElementById('pin-option').classList.remove('hidden');
+        document.getElementById('pin-setup-form').classList.add('hidden');
+    }
+    
+    function enterSetupPin(digit) {
+        if (setupPin.length >= 6) return;
+        
+        setupPin += digit;
+        updateSetupPinDisplay();
+        
+        // Show confirm button when PIN is 4+ digits
+        if (setupPin.length >= 4) {
+            document.getElementById('confirm-pin-btn').classList.remove('hidden');
+        }
+    }
+    
+    function deleteSetupPin() {
+        setupPin = setupPin.slice(0, -1);
+        updateSetupPinDisplay();
+        
+        if (setupPin.length < 4) {
+            document.getElementById('confirm-pin-btn').classList.add('hidden');
+        }
+    }
+    
+    function updateSetupPinDisplay() {
+        const dots = document.querySelectorAll('.pin-dot');
+        dots.forEach((dot, i) => {
+            if (i < setupPin.length) {
+                dot.classList.remove('bg-rider-border');
+                dot.classList.add('bg-rider-accent');
+            } else {
+                dot.classList.add('bg-rider-border');
+                dot.classList.remove('bg-rider-accent');
+            }
+        });
+    }
+    
+    async function confirmPin() {
+        if (!confirmPinMode) {
+            // First entry - save and ask to confirm
+            firstPin = setupPin;
+            setupPin = '';
+            confirmPinMode = true;
+            updateSetupPinDisplay();
+            document.getElementById('confirm-pin-btn').classList.add('hidden');
+            document.getElementById('pin-instruction').textContent = 'Confirm your PIN';
+            return;
+        }
+        
+        // Second entry - verify match
+        if (setupPin !== firstPin) {
+            showError('PINs do not match. Try again.');
+            setupPin = '';
+            firstPin = '';
+            confirmPinMode = false;
+            updateSetupPinDisplay();
+            document.getElementById('confirm-pin-btn').classList.add('hidden');
+            document.getElementById('pin-instruction').textContent = 'Enter a 4-6 digit PIN';
+            return;
+        }
+        
+        // Save PIN
+        try {
+            const response = await fetch('/api/pin/setup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pin: setupPin })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showSuccess('PIN setup complete!');
+                setTimeout(() => {
+                    window.location.href = nextPage;
+                }, 1500);
+            } else {
+                showError(data.error || 'PIN setup failed');
+            }
+        } catch (err) {
+            console.error('PIN setup error:', err);
+            showError('PIN setup failed. Please try again.');
+        }
+    }
+    
+    function showSuccess(message) {
+        document.getElementById('biometric-option').classList.add('hidden');
+        document.getElementById('pin-option').classList.add('hidden');
+        document.getElementById('pin-setup-form').classList.add('hidden');
+        document.getElementById('skip-btn').classList.add('hidden');
+        document.getElementById('success-text').textContent = message;
+        document.getElementById('success-message').classList.remove('hidden');
+    }
+    
+    function showError(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast animate-slide-up';
+        toast.innerHTML = '<div class="flex items-center gap-3 px-5 py-3 rounded-lg shadow-xl bg-rider-danger/20 border border-rider-danger/40 text-rider-danger"><span>' + message + '</span></div>';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    async function skipSetup() {
+        try {
+            await fetch('/api/quick-login/skip', { method: 'POST' });
+        } catch (e) {
+            // Ignore errors
+        }
+        window.location.href = nextPage;
+    }
+    
+    // WebAuthn helpers
+    function base64urlToBuffer(base64url) {
+        const padding = '='.repeat((4 - base64url.length % 4) % 4);
+        const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/') + padding;
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+    
+    function bufferToBase64url(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    }
+</script>
+{% endblock %}

@@ -1,43 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="bg192" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" style="stop-color:#1a1a1a"/>
       <stop offset="100%" style="stop-color:#0a0a0a"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#ff5500"/>
-      <stop offset="100%" style="stop-color:#ff3300"/>
+    <linearGradient id="accent192" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fb923c"/>
+      <stop offset="100%" style="stop-color:#ea580c"/>
+    </linearGradient>
+    <linearGradient id="shield192" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#f97316"/>
+      <stop offset="100%" style="stop-color:#c2410c"/>
     </linearGradient>
   </defs>
   
   <!-- Background -->
-  <rect width="192" height="192" rx="42" fill="url(#bg)"/>
+  <rect width="192" height="192" rx="38" fill="url(#bg192)"/>
   
-  <!-- Border -->
-  <rect x="4" y="4" width="184" height="184" rx="38" fill="none" stroke="#ff4400" stroke-width="3" opacity="0.3"/>
+  <!-- Subtle grid pattern -->
+  <pattern id="grid192" width="16" height="16" patternUnits="userSpaceOnUse">
+    <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#222" stroke-width="0.5"/>
+  </pattern>
+  <rect width="192" height="192" rx="38" fill="url(#grid192)" opacity="0.3"/>
   
-  <!-- Shield shape -->
-  <path d="M96 30 L150 55 L150 100 C150 130 130 155 96 170 C62 155 42 130 42 100 L42 55 Z" 
-        fill="none" stroke="url(#accent)" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Shield background glow -->
+  <ellipse cx="96" cy="100" rx="50" ry="55" fill="#f97316" opacity="0.15"/>
   
-  <!-- Inner shield -->
-  <path d="M96 45 L138 65 L138 98 C138 122 122 142 96 155 C70 142 54 122 54 98 L54 65 Z" 
-        fill="url(#accent)" opacity="0.15"/>
+  <!-- Shield -->
+  <path d="M96 28 L148 48 L148 95 C148 130 125 155 96 170 C67 155 44 130 44 95 L44 48 Z" 
+        fill="none" stroke="url(#shield192)" stroke-width="5" stroke-linejoin="round"/>
   
-  <!-- Motorcycle icon simplified -->
-  <g transform="translate(96, 95)">
+  <!-- Inner shield highlight -->
+  <path d="M96 38 L140 55 L140 93 C140 123 120 145 96 158 C72 145 52 123 52 93 L52 55 Z" 
+        fill="#f97316" opacity="0.1"/>
+  
+  <!-- Motorcycle icon - simplified and clean -->
+  <g transform="translate(96, 98)">
     <!-- Wheels -->
-    <circle cx="-28" cy="20" r="14" fill="none" stroke="#ff4400" stroke-width="4"/>
-    <circle cx="28" cy="20" r="14" fill="none" stroke="#ff4400" stroke-width="4"/>
+    <circle cx="-32" cy="22" r="18" fill="none" stroke="#e5e5e5" stroke-width="4"/>
+    <circle cx="-32" cy="22" r="6" fill="#f97316"/>
+    <circle cx="32" cy="22" r="18" fill="none" stroke="#e5e5e5" stroke-width="4"/>
+    <circle cx="32" cy="22" r="6" fill="#f97316"/>
     
-    <!-- Body -->
-    <path d="M-28 20 L-15 0 L15 -5 L28 20" fill="none" stroke="#ff4400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Frame -->
+    <path d="M-32 22 L-15 -5 L20 -15 L32 22" fill="none" stroke="#e5e5e5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
     
     <!-- Handlebars -->
-    <path d="M10 -5 L20 -20 M10 -5 L0 -20" fill="none" stroke="#ff4400" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-20 -8 L-28 -25" stroke="#e5e5e5" stroke-width="4" stroke-linecap="round"/>
+    
+    <!-- Seat/tank hint -->
+    <ellipse cx="5" cy="-10" rx="12" ry="5" fill="#f97316" opacity="0.6"/>
   </g>
   
-  <!-- Alert badge -->
-  <circle cx="150" cy="42" r="24" fill="#ff2222"/>
-  <text x="150" y="50" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="28">!</text>
+  <!-- "SAFE" badge -->
+  <rect x="130" y="12" width="50" height="24" rx="12" fill="#22c55e"/>
+  <text x="155" y="29" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="12" font-weight="bold">SAFE</text>
 </svg>

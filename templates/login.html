@@ -19,11 +19,41 @@
             <p class="text-rider-muted mt-2">Welcome back, rider</p>
         </div>
         
-        <!-- Login Form -->
-        <form method="POST" class="space-y-5">
+        <!-- Quick Login Button (shown if email is saved) -->
+        {% if saved_email %}
+        <div id="quick-login-section" class="mb-6">
+            <button onclick="checkQuickLogin()" id="quick-login-btn"
+                    class="w-full py-4 bg-rider-card border-2 border-rider-accent rounded-xl
+                           flex items-center justify-center gap-3 hover:bg-rider-accent/10 transition-colors">
+                <div class="w-10 h-10 bg-rider-accent/20 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                    </svg>
+                </div>
+                <div class="text-left">
+                    <p class="font-semibold text-rider-text">Quick Login</p>
+                    <p class="text-sm text-rider-muted">{{ saved_email }}</p>
+                </div>
+                <svg class="w-5 h-5 text-rider-accent ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+            <div class="flex items-center gap-4 my-4">
+                <div class="flex-1 h-px bg-rider-border"></div>
+                <span class="text-rider-muted text-sm">or sign in with password</span>
+                <div class="flex-1 h-px bg-rider-border"></div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Login Form with Password Manager Support -->
+        <form method="POST" class="space-y-5" id="login-form" autocomplete="on">
             <div>
                 <label for="email" class="block text-sm font-medium text-rider-muted mb-2">Email</label>
                 <input type="email" id="email" name="email" required
+                       autocomplete="username email"
+                       value="{{ saved_email or '' }}"
                        class="w-full px-4 py-3 bg-rider-card border border-rider-border rounded-xl text-rider-text
                               placeholder-rider-muted focus:border-rider-accent transition-colors"
                        placeholder="rider@email.com">
@@ -32,6 +62,7 @@
             <div>
                 <label for="password" class="block text-sm font-medium text-rider-muted mb-2">Password</label>
                 <input type="password" id="password" name="password" required
+                       autocomplete="current-password"
                        class="w-full px-4 py-3 bg-rider-card border border-rider-border rounded-xl text-rider-text
                               placeholder-rider-muted focus:border-rider-accent transition-colors"
                        placeholder="••••••••">
@@ -41,7 +72,7 @@
                 <input type="checkbox" id="remember" name="remember" checked
                        class="w-4 h-4 bg-rider-card border-rider-border rounded text-rider-accent 
                               focus:ring-rider-accent focus:ring-offset-rider-bg">
-                <label for="remember" class="ml-2 text-sm text-rider-muted">Keep me signed in</label>
+                <label for="remember" class="ml-2 text-sm text-rider-muted">Remember me on this device</label>
             </div>
             
             <button type="submit" 
@@ -50,6 +81,19 @@
                 Sign In
             </button>
         </form>
+        
+        <!-- Password Manager Hint -->
+        <div class="mt-4 p-3 bg-rider-surface rounded-lg border border-rider-border">
+            <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-rider-accent flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p class="text-xs text-rider-muted">
+                    <strong class="text-rider-text">Tip:</strong> Tap on the email field to use your iPhone's password manager for quick autofill.
+                </p>
+            </div>
+        </div>
         
         <!-- Register Link -->
         <p class="text-center mt-6 text-rider-muted">
@@ -61,4 +105,56 @@
         
     </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const savedEmail = '{{ saved_email or "" }}';
+    
+    async function checkQuickLogin() {
+        const btn = document.getElementById('quick-login-btn');
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch('/api/quick-login/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: savedEmail })
+            });
+            
+            const data = await response.json();
+            
+            if (data.exists && data.quick_login_enabled) {
+                window.location.href = '/login/quick';
+            } else {
+                document.getElementById('password').focus();
+                showToast('Enter your password to sign in', 'info');
+            }
+        } catch (err) {
+            console.error(err);
+            document.getElementById('password').focus();
+        } finally {
+            btn.disabled = false;
+        }
+    }
+    
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = 'toast animate-slide-up';
+        toast.innerHTML = '<div class="flex items-center gap-3 px-5 py-3 rounded-lg shadow-xl bg-rider-card border border-rider-border"><span class="text-rider-text">' + message + '</span></div>';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        const emailField = document.getElementById('email');
+        const passwordField = document.getElementById('password');
+        
+        if (emailField.value) {
+            passwordField.focus();
+        } else {
+            emailField.focus();
+        }
+    });
+</script>
 {% endblock %}

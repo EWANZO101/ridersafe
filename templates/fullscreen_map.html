@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}Map - RiderSafe{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+#fullscreen-map { 
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+}
+.leaflet-container { background: #1a1a2e; }
+.leaflet-popup-content-wrapper { background: #1f1f1f; color: #e8e8e8; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); border: 1px solid #333; }
+.leaflet-popup-tip { background: #1f1f1f; }
+.leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; background: #1f1f1f !important; color: #fff !important; border: 1px solid #333 !important; }
+.leaflet-control-zoom a:hover { background: #f97316 !important; }
+.leaflet-control-zoom-in { border-radius: 12px 12px 0 0 !important; }
+.leaflet-control-zoom-out { border-radius: 0 0 12px 12px !important; }
+.leaflet-control-attribution { background: rgba(0,0,0,0.7) !important; color: #666 !important; font-size: 10px !important; }
+
+/* Top bar */
+.map-top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.7) 70%, transparent 100%);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+}
+
+/* Bottom controls */
+.map-bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 16px;
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.7) 70%, transparent 100%);
+    z-index: 1000;
+}
+
+/* Rider markers */
+.rider-icon { background: transparent !important; border: none !important; }
+.rider-marker {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, #22d3ee, #0891b2);
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 4px 12px rgba(34, 211, 238, 0.5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff; font-weight: bold;
+}
+
+/* Report markers */
+.report-icon { background: transparent !important; border: none !important; }
+.report-marker { font-size: 36px; text-shadow: 0 3px 8px rgba(0,0,0,0.7); }
+
+/* Emergency markers */
+.emergency-icon { background: transparent !important; border: none !important; }
+.emergency-marker {
+    position: relative; width: 70px; height: 70px;
+    display: flex; align-items: center; justify-content: center;
+}
+.pulse-ring {
+    position: absolute; width: 70px; height: 70px; border-radius: 50%;
+    background: rgba(239, 68, 68, 0.5);
+    animation: pulse 1.2s ease-out infinite;
+}
+.pulse-ring-2 {
+    position: absolute; width: 70px; height: 70px; border-radius: 50%;
+    background: rgba(239, 68, 68, 0.3);
+    animation: pulse 1.2s ease-out infinite 0.4s;
+}
+.marker-center {
+    position: relative; z-index: 10; font-size: 42px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    animation: shake 0.5s ease-in-out infinite;
+}
+@keyframes pulse { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(2.5); opacity: 0; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+
+/* Stats pills */
+.stat-pill {
+    background: rgba(31, 31, 31, 0.95);
+    border: 1px solid #333;
+    border-radius: 20px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Map fills entire screen -->
+<div id="fullscreen-map"></div>
+
+<!-- Top bar with back button and stats -->
+<div class="map-top-bar">
+    <a href="{{ url_for('community') }}" class="w-10 h-10 bg-rider-card/90 border border-rider-border rounded-full flex items-center justify-center">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+    </a>
+    <div class="stat-pill">
+        <span class="text-cyan-400 font-bold" id="rider-count">0</span>
+        <span class="text-gray-400">Riders</span>
+    </div>
+    <div class="stat-pill">
+        <span class="text-yellow-400 font-bold" id="report-count">0</span>
+        <span class="text-gray-400">Reports</span>
+    </div>
+    <div class="stat-pill" id="alert-pill" style="display:none;">
+        <span class="text-red-500 font-bold" id="alert-count">0</span>
+        <span class="text-red-400">🚨 ALERTS</span>
+    </div>
+</div>
+
+<!-- Bottom bar with actions -->
+<div class="map-bottom-bar">
+    <div class="flex gap-3 justify-center">
+        <button onclick="centerOnMe()" class="px-6 py-3 bg-rider-card border border-rider-border rounded-xl text-white font-medium flex items-center gap-2">
+            <span>📍</span> My Location
+        </button>
+        <button onclick="window.location.href='/alert'" class="px-6 py-3 bg-red-600 rounded-xl text-white font-bold flex items-center gap-2">
+            <span>🆘</span> EMERGENCY
+        </button>
+        <button onclick="toggleLegend()" class="px-4 py-3 bg-rider-card border border-rider-border rounded-xl text-white">
+            ℹ️
+        </button>
+    </div>
+    
+    <!-- Legend (hidden by default) -->
+    <div id="map-legend" class="hidden mt-3 p-3 bg-rider-card/95 border border-rider-border rounded-xl">
+        <div class="flex flex-wrap gap-4 justify-center text-sm">
+            <div class="flex items-center gap-2"><div class="w-4 h-4 bg-orange-500 rounded-full"></div><span class="text-gray-300">You</span></div>
+            <div class="flex items-center gap-2"><div class="w-4 h-4 bg-cyan-400 rounded-full"></div><span class="text-gray-300">Riders</span></div>
+            <div class="flex items-center gap-2"><div class="w-4 h-4 bg-red-500 rounded-full"></div><span class="text-gray-300">Emergency</span></div>
+            <div class="flex items-center gap-2"><span>🚔</span><span class="text-gray-300">Police</span></div>
+            <div class="flex items-center gap-2"><span>💥</span><span class="text-gray-300">Crash</span></div>
+            <div class="flex items-center gap-2"><span>⚠️</span><span class="text-gray-300">Hazard</span></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var map, userMarker, userLat = null, userLng = null;
+var riderMarkers = [], reportMarkers = [], alertMarkers = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+    getLocation();
+    loadAll();
+    setInterval(loadAll, 5000);
+});
+
+function initMap() {
+    map = L.map('fullscreen-map', { zoomControl: true }).setView([55.95, -3.19], 10);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OSM &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 20
+    }).addTo(map);
+    map.zoomControl.setPosition('topright');
+}
+
+function getLocation() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.watchPosition(
+        function(pos) {
+            userLat = pos.coords.latitude;
+            userLng = pos.coords.longitude;
+            updateUserMarker();
+            updateServerLocation();
+        },
+        function(err) { console.log('Location error:', err); },
+        { enableHighAccuracy: true, maximumAge: 10000 }
+    );
+}
+
+function updateUserMarker() {
+    if (!userLat) return;
+    if (userMarker) {
+        userMarker.setLatLng([userLat, userLng]);
+    } else {
+        var userIcon = L.divIcon({
+            html: '<div style="position:relative;width:28px;height:28px;">' +
+                  '<div style="position:absolute;width:50px;height:50px;top:-11px;left:-11px;background:radial-gradient(circle,rgba(249,115,22,0.4) 0%,transparent 70%);border-radius:50%;animation:pulse 2s infinite;"></div>' +
+                  '<div style="width:28px;height:28px;background:linear-gradient(135deg,#fb923c,#ea580c);border:3px solid #fff;border-radius:50%;box-shadow:0 4px 12px rgba(249,115,22,0.6);"></div></div>',
+            className: 'user-icon', iconSize: [28, 28], iconAnchor: [14, 14]
+        });
+        userMarker = L.marker([userLat, userLng], { icon: userIcon, zIndexOffset: 500 }).addTo(map)
+            .bindPopup('<div style="text-align:center"><b style="color:#f97316;font-size:16px">📍 YOU</b></div>');
+        map.setView([userLat, userLng], 13);
+    }
+}
+
+function updateServerLocation() {
+    if (!userLat) return;
+    fetch('/api/update-location', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({lat: userLat, lng: userLng})
+    }).catch(function(){});
+}
+
+function loadAll() {
+    loadRiders();
+    loadReports();
+    loadAlerts();
+}
+
+function loadRiders() {
+    fetch('/api/community/nearby?radius=50')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            riderMarkers.forEach(function(m) { map.removeLayer(m); });
+            riderMarkers = [];
+            (data.riders || []).forEach(function(r) {
+                var initial = (r.name || 'R').charAt(0).toUpperCase();
+                var icon = L.divIcon({
+                    html: '<div class="rider-marker">' + initial + '</div>',
+                    className: 'rider-icon', iconSize: [40, 40], iconAnchor: [20, 20]
+                });
+                var m = L.marker([r.lat, r.lng], { icon: icon }).addTo(map);
+                m.bindPopup('<div style="text-align:center"><b>' + escapeHtml(r.name) + '</b><br><span style="color:#888">' + escapeHtml(r.bike || '') + '</span></div>');
+                riderMarkers.push(m);
+            });
+            document.getElementById('rider-count').textContent = (data.riders || []).length;
+        }).catch(function(e) { console.error(e); });
+}
+
+function loadReports() {
+    fetch('/api/reports/nearby?radius=50')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            reportMarkers.forEach(function(m) { map.removeLayer(m); });
+            reportMarkers = [];
+            var icons = {police:'🚔',crash:'💥',debris:'⚠️',hazard:'🚧',weather:'🌧️',animal:'🦌'};
+            (data.reports || []).forEach(function(r) {
+                var icon = L.divIcon({
+                    html: '<div class="report-marker">' + (icons[r.type] || '📍') + '</div>',
+                    className: 'report-icon', iconSize: [40, 40], iconAnchor: [20, 20]
+                });
+                var m = L.marker([r.lat, r.lng], { icon: icon }).addTo(map);
+                m.bindPopup('<b>' + (r.type || 'Report').toUpperCase() + '</b><br>' + (r.description || 'No details'));
+                reportMarkers.push(m);
+            });
+            document.getElementById('report-count').textContent = (data.reports || []).length;
+        }).catch(function(e) { console.error(e); });
+}
+
+function loadAlerts() {
+    fetch('/api/community/alerts?radius=50')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            alertMarkers.forEach(function(m) { map.removeLayer(m); });
+            alertMarkers = [];
+            var alerts = data.alerts || [];
+            alerts.forEach(function(a) {
+                var icon = L.divIcon({
+                    html: '<div class="emergency-marker"><div class="pulse-ring"></div><div class="pulse-ring-2"></div><div class="marker-center">🚨</div></div>',
+                    className: 'emergency-icon', iconSize: [70, 70], iconAnchor: [35, 35]
+                });
+                var m = L.marker([a.lat, a.lng], {icon: icon, zIndexOffset: 1000}).addTo(map);
+                m.bindPopup('<div style="text-align:center"><b style="color:#ef4444;font-size:16px">🚨 RIDER DOWN!</b><br>' + escapeHtml(a.rider_name) + '<br><a href="/alert/' + a.id + '" style="display:inline-block;margin-top:8px;padding:8px 16px;background:#ef4444;color:#fff;border-radius:10px;text-decoration:none">VIEW</a></div>');
+                alertMarkers.push(m);
+            });
+            document.getElementById('alert-count').textContent = alerts.length;
+            document.getElementById('alert-pill').style.display = alerts.length > 0 ? 'flex' : 'none';
+        }).catch(function(e) { console.error(e); });
+}
+
+function centerOnMe() {
+    if (userLat && userLng) {
+        map.setView([userLat, userLng], 15);
+    } else {
+        alert('Location not available yet');
+    }
+}
+
+function toggleLegend() {
+    var legend = document.getElementById('map-legend');
+    legend.classList.toggle('hidden');
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+{% endblock %}

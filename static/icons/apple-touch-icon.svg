@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <linearGradient id="bgApple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1f1f1f"/>
+      <stop offset="100%" style="stop-color:#0d0d0d"/>
+    </linearGradient>
+    <linearGradient id="orangeApple" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#fb923c"/>
+      <stop offset="100%" style="stop-color:#ea580c"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="180" height="180" fill="url(#bgApple)"/>
+  
+  <!-- Shield -->
+  <path d="M90 25 L140 45 L140 90 C140 125 118 148 90 162 C62 148 40 125 40 90 L40 45 Z" 
+        fill="none" stroke="url(#orangeApple)" stroke-width="5"/>
+  
+  <!-- Motorcycle simplified -->
+  <g transform="translate(90, 92)">
+    <circle cx="-28" cy="20" r="16" fill="none" stroke="#fff" stroke-width="3.5"/>
+    <circle cx="-28" cy="20" r="5" fill="#f97316"/>
+    <circle cx="28" cy="20" r="16" fill="none" stroke="#fff" stroke-width="3.5"/>
+    <circle cx="28" cy="20" r="5" fill="#f97316"/>
+    <path d="M-28 20 L-12 -4 L18 -12 L28 20" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-16 -6 L-24 -22" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</svg>

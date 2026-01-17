@@ -1,0 +1,42 @@
+# RiderSafe Systemd Service
+# Location: /etc/systemd/system/ridersafe.service
+#
+# Setup:
+# 1. Copy this file to /etc/systemd/system/ridersafe.service
+# 2. Create user: sudo useradd -r -s /bin/false ridersafe
+# 3. Create directory: sudo mkdir -p /var/www/ridersafe
+# 4. Copy app files: sudo cp -r rider-safety/* /var/www/ridersafe/
+# 5. Set ownership: sudo chown -R ridersafe:ridersafe /var/www/ridersafe
+# 6. Install deps: cd /var/www/ridersafe && sudo pip3 install -r requirements.txt gunicorn
+# 7. Enable service: sudo systemctl enable ridersafe
+# 8. Start service: sudo systemctl start ridersafe
+
+[Unit]
+Description=RiderSafe Rider Emergency Platform
+After=network.target
+
+[Service]
+Type=simple
+User=ridersafe
+Group=ridersafe
+WorkingDirectory=/var/www/ridersafe
+Environment="PATH=/usr/local/bin:/usr/bin:/bin"
+Environment="SECRET_KEY=CHANGE_THIS_TO_A_SECURE_RANDOM_STRING"
+Environment="FLASK_ENV=production"
+
+# Gunicorn with 4 workers
+ExecStart=/usr/local/bin/gunicorn --workers 4 --bind 127.0.0.1:5000 --timeout 120 --access-logfile /var/log/ridersafe/access.log --error-logfile /var/log/ridersafe/error.log app:app
+
+Restart=always
+RestartSec=5
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/ridersafe/instance
+ReadWritePaths=/var/log/ridersafe
+
+[Install]
+WantedBy=multi-user.target

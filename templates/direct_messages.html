@@ -1,0 +1,658 @@
+{% extends "base.html" %}
+
+{% block title %}Direct Messages - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col">
+    
+    <!-- DM Settings Prompt (shown first time) -->
+    {% if show_dm_prompt %}
+    <div id="dm-prompt" class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-6">
+        <div class="bg-rider-card border border-rider-border rounded-2xl p-6 max-w-sm w-full">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-rider-accent/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                    </svg>
+                </div>
+                <h2 class="font-display text-xl text-rider-text">DIRECT MESSAGES</h2>
+                <p class="text-sm text-rider-muted mt-2">Do you want other riders to be able to message you directly?</p>
+            </div>
+            
+            <div class="space-y-3 mb-4">
+                <div class="p-3 bg-rider-surface rounded-lg">
+                    <p class="text-sm text-rider-text font-medium">If you enable DMs:</p>
+                    <ul class="text-xs text-rider-muted mt-2 space-y-1">
+                        <li>✓ Other riders can send you private messages</li>
+                        <li>✓ You can block anyone at any time</li>
+                        <li>✓ Public chat is always available</li>
+                    </ul>
+                </div>
+                
+                <div class="p-3 bg-rider-warning/10 border border-rider-warning/30 rounded-lg">
+                    <p class="text-xs text-rider-warning">
+                        ⚠️ <strong>3 confirmations required</strong> to enable DMs to prevent accidental clicks.
+                    </p>
+                </div>
+            </div>
+            
+            <div id="dm-confirm-status" class="text-center mb-4 hidden">
+                <div class="flex justify-center gap-2 mb-2">
+                    <span id="confirm-dot-1" class="w-3 h-3 rounded-full bg-rider-border"></span>
+                    <span id="confirm-dot-2" class="w-3 h-3 rounded-full bg-rider-border"></span>
+                    <span id="confirm-dot-3" class="w-3 h-3 rounded-full bg-rider-border"></span>
+                </div>
+                <p id="confirm-text" class="text-sm text-rider-accent"></p>
+            </div>
+            
+            <div class="space-y-3">
+                <button onclick="confirmEnableDMs()" id="enable-dm-btn"
+                        class="w-full py-3 bg-rider-accent text-white font-bold rounded-xl">
+                    Yes, Enable DMs
+                </button>
+                <button onclick="dismissDMPrompt()" 
+                        class="w-full py-3 bg-rider-surface border border-rider-border text-rider-text rounded-xl">
+                    No, Keep DMs Disabled
+                </button>
+            </div>
+            
+            <p class="text-xs text-rider-muted text-center mt-4">
+                You can change this later in Profile → Settings
+            </p>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Header -->
+    <div class="bg-rider-card border-b border-rider-border px-4 py-3 sticky top-0 z-40">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <a href="{{ url_for('community_chat') }}" class="p-2 -ml-2 text-rider-muted hover:text-rider-text">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </a>
+                <div>
+                    <h1 class="font-display text-xl text-rider-text tracking-wide">MESSAGES</h1>
+                    <p class="text-xs text-rider-muted">Direct messages</p>
+                </div>
+            </div>
+            <button onclick="showDMSettings()" class="p-2 bg-rider-surface rounded-lg">
+                <svg class="w-6 h-6 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Conversations List or Chat View -->
+    <div id="conversations-view" class="flex-1 overflow-y-auto px-4 py-4">
+        <div class="max-w-lg mx-auto">
+            
+            <!-- DM Status Banner -->
+            <div id="dm-status-banner" class="mb-4 p-4 rounded-xl 
+                                              {% if current_user.allow_dms %}bg-rider-success/10 border border-rider-success/30
+                                              {% else %}bg-rider-warning/10 border border-rider-warning/30{% endif %}">
+                {% if current_user.allow_dms %}
+                <p class="text-sm text-rider-success">
+                    ✓ <strong>DMs enabled</strong> - Other riders can message you
+                </p>
+                {% else %}
+                <p class="text-sm text-rider-warning">
+                    🔒 <strong>DMs disabled</strong> - Only you can start conversations
+                </p>
+                {% endif %}
+            </div>
+            
+            <!-- Conversations List -->
+            <div id="conversations-list" class="space-y-2">
+                <div class="text-center py-8 text-rider-muted">
+                    <svg class="w-12 h-12 mx-auto mb-3 animate-spin opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <p>Loading conversations...</p>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+    
+    <!-- Chat View (hidden initially) -->
+    <div id="chat-view" class="flex-1 flex flex-col hidden">
+        <!-- Chat Header -->
+        <div class="bg-rider-surface border-b border-rider-border px-4 py-3">
+            <div class="max-w-lg mx-auto flex items-center gap-3">
+                <button onclick="showConversations()" class="p-2 -ml-2 text-rider-muted hover:text-rider-text">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="flex-1">
+                    <p id="chat-partner-name" class="font-semibold text-rider-text"></p>
+                    <p id="chat-partner-status" class="text-xs text-rider-muted"></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Messages -->
+        <div class="flex-1 overflow-y-auto px-4 py-4" id="chat-messages-container">
+            <div class="max-w-lg mx-auto space-y-3" id="chat-messages"></div>
+        </div>
+        
+        <!-- Message Input -->
+        <div class="bg-rider-card border-t border-rider-border px-4 py-3">
+            <div class="max-w-lg mx-auto">
+                <form id="dm-form" class="flex gap-3">
+                    <input type="text" id="dm-input" placeholder="Type a message..." maxlength="1000"
+                           class="flex-1 px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                                  placeholder-rider-muted focus:border-rider-accent transition-colors"
+                           autocomplete="off">
+                    <button type="submit" id="dm-send-btn"
+                            class="px-6 py-3 bg-rider-accent text-white font-bold rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- DM Settings Modal -->
+    <div id="dm-settings-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-6">
+        <div class="bg-rider-card border border-rider-border rounded-2xl p-6 max-w-sm w-full">
+            <h2 class="font-display text-xl text-rider-text mb-4 text-center">DM SETTINGS</h2>
+            
+            <div class="space-y-4">
+                <div class="flex items-center justify-between p-4 bg-rider-surface rounded-xl">
+                    <div>
+                        <p class="font-medium text-rider-text">Allow Direct Messages</p>
+                        <p class="text-xs text-rider-muted">Let others message you</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="dm-toggle" class="sr-only peer"
+                               {% if current_user.allow_dms %}checked{% endif %}
+                               onchange="toggleDMs(this.checked)">
+                        <div class="w-12 h-7 bg-rider-surface border border-rider-border rounded-full peer 
+                                    peer-checked:after:translate-x-full peer-checked:bg-rider-success/30
+                                    peer-checked:border-rider-success
+                                    after:content-[''] after:absolute after:top-0.5 after:left-0.5
+                                    after:bg-rider-muted after:rounded-full after:h-6 after:w-6
+                                    after:transition-all peer-checked:after:bg-rider-success"></div>
+                    </label>
+                </div>
+                
+                <p class="text-xs text-rider-muted text-center">
+                    {% if current_user.allow_dms %}
+                    ✓ DMs are enabled
+                    {% else %}
+                    DMs are disabled - enable requires 3 confirmations
+                    {% endif %}
+                </p>
+            </div>
+            
+            <button onclick="closeDMSettings()" 
+                    class="w-full mt-6 py-3 bg-rider-surface border border-rider-border text-rider-text rounded-xl">
+                Close
+            </button>
+        </div>
+    </div>
+    
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let currentChatPartner = null;
+    let chatMessages = [];
+    let dmConfirmCount = {{ current_user.dm_confirmation_count }};
+    let conversationsPollInterval;
+    let chatPollInterval;
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        loadConversations();
+        
+        // Poll conversations every 3 seconds
+        conversationsPollInterval = setInterval(loadConversations, 3000);
+        
+        // Check URL for user param
+        const params = new URLSearchParams(window.location.search);
+        const userId = params.get('user');
+        if (userId) {
+            openChat(parseInt(userId));
+        }
+        
+        // Handle DM form
+        document.getElementById('dm-form').addEventListener('submit', sendDM);
+        
+        // Pause polling when tab not visible
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                clearInterval(conversationsPollInterval);
+                clearInterval(chatPollInterval);
+            } else {
+                loadConversations();
+                conversationsPollInterval = setInterval(loadConversations, 3000);
+                if (currentChatPartner) {
+                    refreshChatMessages();
+                    chatPollInterval = setInterval(refreshChatMessages, 3000);
+                }
+            }
+        });
+    });
+    
+    // ====================
+    // DM SETTINGS PROMPT (3 confirmations)
+    // ====================
+    
+    async function confirmEnableDMs() {
+        try {
+            const response = await fetch('/api/dm/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'enable_dms' })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                dmConfirmCount = data.confirmations || 3;
+                
+                // Update dots
+                document.getElementById('dm-confirm-status').classList.remove('hidden');
+                for (let i = 1; i <= 3; i++) {
+                    const dot = document.getElementById(`confirm-dot-${i}`);
+                    if (i <= dmConfirmCount) {
+                        dot.classList.remove('bg-rider-border');
+                        dot.classList.add('bg-rider-accent');
+                    }
+                }
+                
+                if (data.enabled) {
+                    document.getElementById('confirm-text').textContent = '✓ DMs enabled!';
+                    setTimeout(() => {
+                        document.getElementById('dm-prompt').remove();
+                        location.reload();
+                    }, 1000);
+                } else {
+                    document.getElementById('confirm-text').textContent = data.message;
+                    document.getElementById('enable-dm-btn').textContent = `Confirm (${data.remaining} more)`;
+                }
+            }
+        } catch (err) {
+            console.error('DM enable error:', err);
+        }
+    }
+    
+    async function dismissDMPrompt() {
+        try {
+            await fetch('/api/dm/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'dismiss_prompt' })
+            });
+            
+            // Reset confirmations if they started but cancelled
+            if (dmConfirmCount > 0) {
+                await fetch('/api/dm/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'reset_confirmations' })
+                });
+            }
+        } catch (err) {
+            console.error('Dismiss error:', err);
+        }
+        
+        document.getElementById('dm-prompt')?.remove();
+    }
+    
+    // ====================
+    // CONVERSATIONS
+    // ====================
+    
+    async function loadConversations() {
+        try {
+            const response = await fetch('/api/dm/conversations');
+            const data = await response.json();
+            
+            renderConversations(data.conversations);
+        } catch (err) {
+            console.error('Load conversations error:', err);
+        }
+    }
+    
+    function renderConversations(conversations) {
+        const container = document.getElementById('conversations-list');
+        
+        if (conversations.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-8 text-rider-muted">
+                    <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                    </svg>
+                    <p>No conversations yet</p>
+                    <p class="text-sm mt-2">Start a conversation from Community Chat</p>
+                    <a href="{{ url_for('community_chat') }}" class="inline-block mt-4 px-6 py-2 bg-rider-accent text-white rounded-xl">
+                        Go to Community Chat
+                    </a>
+                </div>
+            `;
+            return;
+        }
+        
+        container.innerHTML = conversations.map(conv => {
+            const time = conv.last_message_time 
+                ? new Date(conv.last_message_time).toLocaleDateString() 
+                : '';
+            
+            return `
+                <button onclick="openChat(${conv.user_id})" 
+                        class="w-full flex items-center gap-4 p-4 bg-rider-surface border border-rider-border rounded-xl hover:border-rider-accent transition-colors text-left">
+                    <div class="w-12 h-12 bg-rider-card border border-rider-border rounded-full flex items-center justify-center flex-shrink-0">
+                        <span class="font-display text-xl text-rider-accent">${conv.user_name[0].toUpperCase()}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <p class="font-semibold text-rider-text">${conv.user_name}</p>
+                            <span class="text-xs text-rider-muted">${time}</span>
+                        </div>
+                        <p class="text-sm text-rider-muted truncate">${conv.last_message || 'No messages'}</p>
+                    </div>
+                    ${conv.unread_count > 0 ? `
+                        <span class="w-6 h-6 bg-rider-danger rounded-full text-white text-xs font-bold flex items-center justify-center">
+                            ${conv.unread_count}
+                        </span>
+                    ` : ''}
+                </button>
+            `;
+        }).join('');
+    }
+    
+    // ====================
+    // CHAT VIEW
+    // ====================
+    
+    async function openChat(userId) {
+        currentChatPartner = userId;
+        
+        // Clear existing chat poll and start new one
+        clearInterval(chatPollInterval);
+        
+        // Hide conversations, show chat
+        document.getElementById('conversations-view').classList.add('hidden');
+        document.getElementById('chat-view').classList.remove('hidden');
+        
+        try {
+            const response = await fetch(`/api/dm/${userId}`);
+            const data = await response.json();
+            
+            document.getElementById('chat-partner-name').textContent = data.partner.name;
+            document.getElementById('chat-partner-status').textContent = 
+                data.partner.allows_dms ? '✓ Accepts messages' : '🔒 DMs disabled';
+            
+            renderChatMessages(data.messages);
+            
+            // Start polling for new messages every 3 seconds
+            chatPollInterval = setInterval(refreshChatMessages, 3000);
+        } catch (err) {
+            console.error('Load chat error:', err);
+        }
+    }
+    
+    async function refreshChatMessages() {
+        if (!currentChatPartner) return;
+        
+        try {
+            const response = await fetch(`/api/dm/${currentChatPartner}`);
+            const data = await response.json();
+            
+            // Only re-render if there are new messages
+            if (data.messages.length !== chatMessages.length) {
+                renderChatMessages(data.messages);
+            }
+        } catch (err) {
+            console.error('Refresh chat error:', err);
+        }
+    }
+    
+    function showConversations() {
+        currentChatPartner = null;
+        clearInterval(chatPollInterval);
+        document.getElementById('chat-view').classList.add('hidden');
+        document.getElementById('conversations-view').classList.remove('hidden');
+        loadConversations();
+    }
+    
+    function renderChatMessages(messages) {
+        const container = document.getElementById('chat-messages');
+        const wasAtBottom = isScrolledToBottom();
+        const hadMessages = chatMessages.length;
+        
+        // Store messages for comparison
+        chatMessages = messages;
+        
+        if (messages.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-8 text-rider-muted">
+                    <p>No messages yet. Say hello!</p>
+                </div>
+            `;
+            return;
+        }
+        
+        container.innerHTML = messages.map(msg => {
+            const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            return `
+                <div class="flex ${msg.is_mine ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[80%]">
+                        <div class="${msg.is_mine 
+                            ? 'bg-rider-accent text-white rounded-2xl rounded-br-md' 
+                            : 'bg-rider-surface border border-rider-border text-rider-text rounded-2xl rounded-bl-md'} 
+                            px-4 py-2">
+                            <p class="break-words">${escapeHtml(msg.message)}</p>
+                        </div>
+                        <p class="text-xs text-rider-muted mt-1 ${msg.is_mine ? 'text-right' : ''}">
+                            ${time}
+                            ${msg.is_mine && msg.is_read ? ' ✓✓' : msg.is_mine ? ' ✓' : ''}
+                        </p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        // Scroll to bottom if was at bottom or new messages arrived
+        const scrollContainer = document.getElementById('chat-messages-container');
+        if (wasAtBottom || messages.length > hadMessages) {
+            scrollContainer.scrollTop = scrollContainer.scrollHeight;
+        }
+    }
+    
+    function isScrolledToBottom() {
+        const container = document.getElementById('chat-messages-container');
+        if (!container) return true;
+        return container.scrollHeight - container.scrollTop - container.clientHeight < 50;
+    }
+    
+    async function sendDM(e) {
+        e.preventDefault();
+        
+        if (!currentChatPartner) return;
+        
+        const input = document.getElementById('dm-input');
+        const message = input.value.trim();
+        
+        if (!message) return;
+        
+        try {
+            const response = await fetch(`/api/dm/${currentChatPartner}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                input.value = '';
+                // Refresh messages
+                openChat(currentChatPartner);
+            } else {
+                showToast(data.error || 'Failed to send', 'error');
+            }
+        } catch (err) {
+            console.error('Send DM error:', err);
+            showToast('Failed to send message', 'error');
+        }
+    }
+    
+    // ====================
+    // DM SETTINGS
+    // ====================
+    
+    function showDMSettings() {
+        document.getElementById('dm-settings-modal').classList.remove('hidden');
+    }
+    
+    function closeDMSettings() {
+        document.getElementById('dm-settings-modal').classList.add('hidden');
+    }
+    
+    async function toggleDMs(enabled) {
+        if (enabled) {
+            // Need 3 confirmations
+            closeDMSettings();
+            showEnableConfirmation();
+        } else {
+            // Disable immediately
+            try {
+                await fetch('/api/dm/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'disable_dms' })
+                });
+                showToast('DMs disabled', 'success');
+                location.reload();
+            } catch (err) {
+                showToast('Failed to update', 'error');
+            }
+        }
+    }
+    
+    function showEnableConfirmation() {
+        // Create confirmation modal
+        const modal = document.createElement('div');
+        modal.id = 'enable-confirm-modal';
+        modal.className = 'fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-6';
+        modal.innerHTML = `
+            <div class="bg-rider-card border border-rider-border rounded-2xl p-6 max-w-sm w-full">
+                <h2 class="font-display text-xl text-rider-text mb-4 text-center">ENABLE DMs</h2>
+                <p class="text-sm text-rider-muted text-center mb-4">
+                    Confirm 3 times to enable direct messages
+                </p>
+                
+                <div class="flex justify-center gap-2 mb-4">
+                    <span id="modal-dot-1" class="w-3 h-3 rounded-full bg-rider-border"></span>
+                    <span id="modal-dot-2" class="w-3 h-3 rounded-full bg-rider-border"></span>
+                    <span id="modal-dot-3" class="w-3 h-3 rounded-full bg-rider-border"></span>
+                </div>
+                
+                <p id="modal-confirm-text" class="text-center text-sm text-rider-accent mb-4"></p>
+                
+                <div class="space-y-3">
+                    <button onclick="modalConfirmDM()" id="modal-confirm-btn"
+                            class="w-full py-3 bg-rider-accent text-white font-bold rounded-xl">
+                        Confirm (3 remaining)
+                    </button>
+                    <button onclick="cancelEnableModal()" 
+                            class="w-full py-3 bg-rider-surface border border-rider-border text-rider-text rounded-xl">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        
+        // Reset count
+        dmConfirmCount = 0;
+    }
+    
+    async function modalConfirmDM() {
+        try {
+            const response = await fetch('/api/dm/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'enable_dms' })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                dmConfirmCount = data.confirmations || 3;
+                
+                // Update dots
+                for (let i = 1; i <= 3; i++) {
+                    const dot = document.getElementById(`modal-dot-${i}`);
+                    if (dot && i <= dmConfirmCount) {
+                        dot.classList.remove('bg-rider-border');
+                        dot.classList.add('bg-rider-accent');
+                    }
+                }
+                
+                if (data.enabled) {
+                    document.getElementById('modal-confirm-text').textContent = '✓ DMs enabled!';
+                    setTimeout(() => {
+                        document.getElementById('enable-confirm-modal')?.remove();
+                        location.reload();
+                    }, 1000);
+                } else {
+                    document.getElementById('modal-confirm-text').textContent = data.message;
+                    document.getElementById('modal-confirm-btn').textContent = `Confirm (${data.remaining} remaining)`;
+                }
+            }
+        } catch (err) {
+            console.error('Modal confirm error:', err);
+        }
+    }
+    
+    async function cancelEnableModal() {
+        // Reset confirmations
+        if (dmConfirmCount > 0) {
+            await fetch('/api/dm/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'reset_confirmations' })
+            });
+        }
+        document.getElementById('enable-confirm-modal')?.remove();
+        document.getElementById('dm-toggle').checked = false;
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    function showToast(message, type = 'info') {
+        const colors = {
+            'success': 'bg-rider-success/20 border-rider-success text-rider-success',
+            'error': 'bg-rider-danger/20 border-rider-danger text-rider-danger',
+            'info': 'bg-rider-accent/20 border-rider-accent text-rider-accent'
+        };
+        
+        const toast = document.createElement('div');
+        toast.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl border ' + colors[type] + ' shadow-xl z-50';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+</script>
+{% endblock %}

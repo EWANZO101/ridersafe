@@ -1,0 +1,1012 @@
+{% extends "base.html" %}
+
+{% block title %}Community - RiderSafe{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Map container - taller for better visibility */
+#map { 
+    height: 45vh; 
+    min-height: 300px;
+    max-height: 500px;
+    width: 100%; 
+    background: #1a1a2e;
+    border-bottom: 3px solid #f97316;
+}
+.leaflet-container { 
+    background: #1a1a2e; 
+    font-family: inherit;
+}
+
+/* Better popup styling */
+.leaflet-popup-content-wrapper { 
+    background: #1f1f1f; 
+    color: #e8e8e8; 
+    border-radius: 16px; 
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    border: 1px solid #333;
+}
+.leaflet-popup-tip { background: #1f1f1f; }
+.leaflet-popup-content { margin: 12px 16px; }
+
+/* Zoom controls - larger and more visible */
+.leaflet-control-zoom {
+    border: none !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
+}
+.leaflet-control-zoom a {
+    width: 40px !important;
+    height: 40px !important;
+    line-height: 40px !important;
+    font-size: 20px !important;
+    background: #1f1f1f !important;
+    color: #fff !important;
+    border: 1px solid #333 !important;
+}
+.leaflet-control-zoom a:hover {
+    background: #f97316 !important;
+}
+.leaflet-control-zoom-in { border-radius: 12px 12px 0 0 !important; }
+.leaflet-control-zoom-out { border-radius: 0 0 12px 12px !important; }
+
+/* Attribution - smaller */
+.leaflet-control-attribution {
+    background: rgba(0,0,0,0.6) !important;
+    color: #666 !important;
+    font-size: 9px !important;
+    padding: 2px 6px !important;
+}
+.leaflet-control-attribution a { color: #888 !important; }
+
+/* User marker glow effect */
+.user-marker {
+    position: relative;
+}
+.user-marker::before {
+    content: '';
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background: radial-gradient(circle, rgba(249,115,22,0.4) 0%, transparent 70%);
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation: userPulse 2s ease-out infinite;
+}
+@keyframes userPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+    50% { transform: translate(-50%, -50%) scale(1.5); opacity: 0.2; }
+}
+
+/* Rider markers */
+.rider-icon {
+    background: transparent !important;
+    border: none !important;
+}
+.rider-marker {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #22d3ee, #0891b2);
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 4px 12px rgba(34, 211, 238, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+}
+
+/* Report markers */
+.report-icon {
+    background: transparent !important;
+    border: none !important;
+}
+.report-marker {
+    font-size: 32px;
+    text-shadow: 0 3px 8px rgba(0,0,0,0.7), 0 0 20px rgba(255,255,255,0.3);
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+/* Emergency marker with pulsing animation */
+.emergency-icon {
+    background: transparent !important;
+    border: none !important;
+}
+.emergency-marker {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.pulse-ring {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(239, 68, 68, 0.5);
+    animation: pulse 1.2s ease-out infinite;
+}
+.pulse-ring-2 {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(239, 68, 68, 0.3);
+    animation: pulse 1.2s ease-out infinite 0.4s;
+}
+.marker-center {
+    position: relative;
+    z-index: 10;
+    font-size: 36px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    animation: shake 0.5s ease-in-out infinite;
+}
+@keyframes pulse {
+    0% { transform: scale(0.5); opacity: 1; }
+    100% { transform: scale(2.5); opacity: 0; }
+}
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+}
+
+/* Legend overlay */
+.map-legend {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(0,0,0,0.8);
+    border-radius: 12px;
+    padding: 8px 12px;
+    z-index: 1000;
+    font-size: 11px;
+    color: #ccc;
+    display: flex;
+    gap: 12px;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+.legend-you { background: #f97316; }
+.legend-rider { background: #22d3ee; }
+.legend-alert { background: #ef4444; }
+
+/* Modal styles */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+.modal-backdrop.active {
+    display: flex;
+}
+.modal-content {
+    background: #181818;
+    border-radius: 1rem;
+    width: 100%;
+    max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+}
+
+/* Side menu */
+.side-menu-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 9990;
+    display: none;
+}
+.side-menu-overlay.active { display: block; }
+.side-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 280px;
+    background: #181818;
+    border-right: 1px solid #2a2a2a;
+    z-index: 9991;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease-out;
+}
+.side-menu.active { transform: translateX(0); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pb-24">
+    
+    <!-- Header -->
+    <div class="bg-rider-card border-b border-rider-border px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+        <button onclick="openMenu()" class="p-2 -ml-2 text-rider-muted hover:text-rider-text">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+        </button>
+        <h1 class="font-display text-xl text-rider-text">COMMUNITY</h1>
+        <button onclick="openReport()" class="p-2 -mr-2 text-rider-warning hover:text-yellow-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+        </button>
+    </div>
+    
+    <!-- Map with legend and fullscreen button -->
+    <div style="position: relative;">
+        <div id="map"></div>
+        <div class="map-legend">
+            <div class="legend-item"><div class="legend-dot legend-you"></div> You</div>
+            <div class="legend-item"><div class="legend-dot legend-rider"></div> Riders</div>
+            <div class="legend-item"><div class="legend-dot legend-alert"></div> Alert</div>
+        </div>
+        <!-- Fullscreen button -->
+        <a href="{{ url_for('fullscreen_map') }}" class="absolute top-3 right-3 z-[500] w-10 h-10 bg-black/70 border border-white/20 rounded-lg flex items-center justify-center text-white hover:bg-black/90 transition-colors" title="Fullscreen Map">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+        </a>
+    </div>
+    
+    <!-- Stats Bar -->
+    <div class="bg-rider-card border-b border-rider-border px-4 py-3 grid grid-cols-4 gap-3 text-center">
+        <div>
+            <span class="font-display text-2xl text-cyan-400" id="rider-count">0</span>
+            <p class="text-xs text-rider-muted">Nearby</p>
+        </div>
+        <div>
+            <span class="font-display text-2xl text-yellow-400" id="report-count">0</span>
+            <p class="text-xs text-rider-muted">Reports</p>
+        </div>
+        <a href="{{ url_for('community_chat') }}" class="block">
+            <span class="font-display text-2xl">💬</span>
+            <p class="text-xs text-rider-muted">Chat</p>
+        </a>
+        <a href="{{ url_for('fullscreen_map') }}" class="block">
+            <span class="font-display text-2xl">🗺️</span>
+            <p class="text-xs text-rider-muted">Full Map</p>
+        </a>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="p-4 grid grid-cols-2 gap-3">
+        <button onclick="openReport()" class="p-4 bg-rider-card border border-rider-border rounded-xl text-left hover:border-rider-warning transition-colors">
+            <div class="w-10 h-10 bg-yellow-500/20 rounded-lg flex items-center justify-center mb-2">
+                <svg class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                </svg>
+            </div>
+            <p class="text-rider-text font-medium">Report Hazard</p>
+            <p class="text-xs text-rider-muted">Police, crash, debris</p>
+        </button>
+        <a href="{{ url_for('groups_page') }}" class="p-4 bg-rider-card border border-rider-border rounded-xl hover:border-purple-400 transition-colors">
+            <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center mb-2">
+                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>
+                </svg>
+            </div>
+            <p class="text-rider-text font-medium">My Groups</p>
+            <p class="text-xs text-rider-muted">Manage your groups</p>
+        </a>
+        <a href="{{ url_for('community_chat') }}" class="p-4 bg-rider-card border border-rider-border rounded-xl hover:border-cyan-400 transition-colors">
+            <div class="w-10 h-10 bg-cyan-500/20 rounded-lg flex items-center justify-center mb-2">
+                <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
+                </svg>
+            </div>
+            <p class="text-rider-text font-medium">Community Chat</p>
+            <p class="text-xs text-rider-muted">Talk with riders</p>
+        </a>
+        <button onclick="openSettings()" class="p-4 bg-rider-card border border-rider-border rounded-xl text-left hover:border-rider-accent transition-colors">
+            <div class="w-10 h-10 bg-orange-500/20 rounded-lg flex items-center justify-center mb-2">
+                <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </div>
+            <p class="text-rider-text font-medium">Settings</p>
+            <p class="text-xs text-rider-muted">Privacy & visibility</p>
+        </button>
+        <button onclick="openInstall()" class="p-4 bg-rider-card border border-rider-border rounded-xl text-left hover:border-green-400 transition-colors">
+            <div class="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center mb-2">
+                <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/>
+                </svg>
+            </div>
+            <p class="text-rider-text font-medium">Install App</p>
+            <p class="text-xs text-rider-muted">Add to home screen</p>
+        </button>
+    </div>
+    
+    <!-- Links -->
+    <div class="px-4 space-y-2">
+        <a href="{{ url_for('direct_messages_page') }}" class="flex items-center gap-3 p-3 bg-rider-surface border border-rider-border rounded-xl hover:border-purple-400 transition-colors">
+            <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>
+            </svg>
+            <span class="text-rider-text">Direct Messages</span>
+            <svg class="w-4 h-4 text-rider-muted ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </a>
+        <a href="{{ url_for('road_reports_page') }}" class="flex items-center gap-3 p-3 bg-rider-surface border border-rider-border rounded-xl hover:border-yellow-400 transition-colors">
+            <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/>
+            </svg>
+            <span class="text-rider-text">All Road Reports</span>
+            <svg class="w-4 h-4 text-rider-muted ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </a>
+        <a href="{{ url_for('notifications_settings') }}" class="flex items-center gap-3 p-3 bg-rider-surface border border-rider-border rounded-xl hover:border-orange-400 transition-colors">
+            <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
+            </svg>
+            <span class="text-rider-text">Notification Settings</span>
+            <svg class="w-4 h-4 text-rider-muted ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </a>
+    </div>
+</div>
+
+<!-- ==================== SIDE MENU ==================== -->
+<div class="side-menu-overlay" id="menu-overlay" onclick="closeMenu()"></div>
+<div class="side-menu" id="side-menu">
+    <div class="p-4 border-b border-rider-border flex justify-between items-center">
+        <span class="font-display text-lg text-rider-accent">MENU</span>
+        <button onclick="closeMenu()" class="p-2 text-rider-muted hover:text-rider-text text-2xl">&times;</button>
+    </div>
+    <div class="p-3 space-y-2 overflow-y-auto" style="max-height: calc(100vh - 60px);">
+        <a href="{{ url_for('dashboard') }}" class="flex items-center gap-3 p-3 bg-rider-surface rounded-xl hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+            <span class="text-rider-text">Dashboard</span>
+        </a>
+        <a href="{{ url_for('fullscreen_map') }}" class="flex items-center gap-3 p-3 bg-rider-surface rounded-xl hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/></svg>
+            <span class="text-rider-text">Fullscreen Map</span>
+        </a>
+        <a href="{{ url_for('groups_page') }}" class="flex items-center gap-3 p-3 bg-rider-surface rounded-xl hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/></svg>
+            <span class="text-rider-text">My Groups</span>
+        </a>
+        <a href="{{ url_for('community_chat') }}" class="flex items-center gap-3 p-3 bg-rider-surface rounded-xl hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/></svg>
+            <span class="text-rider-text">Community Chat</span>
+        </a>
+        <a href="{{ url_for('direct_messages_page') }}" class="flex items-center gap-3 p-3 bg-rider-surface rounded-xl hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
+            <span class="text-rider-text">Direct Messages</span>
+        </a>
+        <a href="{{ url_for('road_reports_page') }}" class="flex items-center gap-3 p-3 bg-rider-surface rounded-xl hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+            <span class="text-rider-text">Road Reports</span>
+        </a>
+        <div class="border-t border-rider-border my-3 pt-3">
+            <p class="text-xs text-rider-muted px-3 mb-2">SETTINGS</p>
+        </div>
+        <button onclick="closeMenu();setTimeout(openSettings,100)" class="w-full flex items-center gap-3 p-3 bg-rider-surface rounded-xl text-left hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="text-rider-text">Community Settings</span>
+        </button>
+        <a href="{{ url_for('notifications_settings') }}" class="flex items-center gap-3 p-3 bg-rider-surface rounded-xl hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+            <span class="text-rider-text">Notifications</span>
+        </a>
+        <button onclick="closeMenu();setTimeout(openVoice,100)" class="w-full flex items-center gap-3 p-3 bg-rider-surface rounded-xl text-left hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+            <span class="text-rider-text">Voice Commands</span>
+        </button>
+        <button onclick="closeMenu();setTimeout(openInstall,100)" class="w-full flex items-center gap-3 p-3 bg-rider-surface rounded-xl text-left hover:bg-rider-border">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/></svg>
+            <span class="text-rider-text">Install App</span>
+        </button>
+    </div>
+</div>
+
+<!-- ==================== REPORT MODAL ==================== -->
+<div class="modal-backdrop" id="report-modal" onclick="if(event.target===this)closeReport()">
+    <div class="modal-content">
+        <div class="p-4 border-b border-rider-border flex justify-between items-center sticky top-0 bg-rider-card">
+            <span class="font-display text-lg text-rider-text">QUICK REPORT</span>
+            <button onclick="closeReport()" class="p-1 text-rider-muted hover:text-rider-text text-2xl">&times;</button>
+        </div>
+        <div class="p-4">
+            <p class="text-sm text-rider-muted mb-3">What do you see?</p>
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <button onclick="selectType('police')" class="rtype p-3 bg-rider-surface border-2 border-rider-border rounded-xl text-center hover:border-blue-400" data-t="police">
+                    <span class="text-2xl">🚔</span>
+                    <p class="text-xs text-rider-text mt-1">Police</p>
+                </button>
+                <button onclick="selectType('crash')" class="rtype p-3 bg-rider-surface border-2 border-rider-border rounded-xl text-center hover:border-red-400" data-t="crash">
+                    <span class="text-2xl">💥</span>
+                    <p class="text-xs text-rider-text mt-1">Crash</p>
+                </button>
+                <button onclick="selectType('debris')" class="rtype p-3 bg-rider-surface border-2 border-rider-border rounded-xl text-center hover:border-yellow-400" data-t="debris">
+                    <span class="text-2xl">⚠️</span>
+                    <p class="text-xs text-rider-text mt-1">Debris</p>
+                </button>
+                <button onclick="selectType('hazard')" class="rtype p-3 bg-rider-surface border-2 border-rider-border rounded-xl text-center hover:border-orange-400" data-t="hazard">
+                    <span class="text-2xl">🚧</span>
+                    <p class="text-xs text-rider-text mt-1">Hazard</p>
+                </button>
+                <button onclick="selectType('weather')" class="rtype p-3 bg-rider-surface border-2 border-rider-border rounded-xl text-center hover:border-cyan-400" data-t="weather">
+                    <span class="text-2xl">🌧️</span>
+                    <p class="text-xs text-rider-text mt-1">Weather</p>
+                </button>
+                <button onclick="selectType('animal')" class="rtype p-3 bg-rider-surface border-2 border-rider-border rounded-xl text-center hover:border-green-400" data-t="animal">
+                    <span class="text-2xl">🦌</span>
+                    <p class="text-xs text-rider-text mt-1">Animal</p>
+                </button>
+            </div>
+            <div class="p-3 bg-rider-surface rounded-xl mb-3">
+                <p class="text-xs text-rider-muted">📍 Your Location</p>
+                <p class="text-sm text-rider-text" id="loc-text">Getting location...</p>
+            </div>
+            <textarea id="report-desc" rows="2" placeholder="Details (optional)" class="w-full p-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text text-sm mb-3 placeholder-rider-muted focus:border-rider-accent focus:outline-none"></textarea>
+            <button onclick="submitReport()" id="submit-btn" disabled class="w-full py-3 bg-rider-accent text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed">
+                Submit Report
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SETTINGS MODAL ==================== -->
+<div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this)closeSettings()">
+    <div class="modal-content">
+        <div class="p-4 border-b border-rider-border flex justify-between items-center sticky top-0 bg-rider-card">
+            <span class="font-display text-lg text-rider-text">SETTINGS</span>
+            <button onclick="closeSettings()" class="p-1 text-rider-muted hover:text-rider-text text-2xl">&times;</button>
+        </div>
+        <div class="p-4 space-y-3">
+            <div class="flex justify-between items-center p-3 bg-rider-surface rounded-xl">
+                <div>
+                    <p class="text-rider-text font-medium">Solo Rider Mode</p>
+                    <p class="text-xs text-rider-muted">Enable community features</p>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="solo-chk" class="sr-only peer" {% if current_user.solo_mode_enabled %}checked{% endif %} onchange="saveSetting('solo_mode_enabled',this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-orange-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+            <div class="flex justify-between items-center p-3 bg-rider-surface rounded-xl">
+                <div>
+                    <p class="text-rider-text font-medium">Show on Map</p>
+                    <p class="text-xs text-rider-muted">Let others see you nearby</p>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="loc-chk" class="sr-only peer" {% if current_user.public_location_enabled %}checked{% endif %} onchange="saveSetting('public_location_enabled',this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-cyan-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+            <div class="flex justify-between items-center p-3 bg-rider-surface rounded-xl">
+                <div>
+                    <p class="text-rider-text font-medium">Alert if I Crash</p>
+                    <p class="text-xs text-rider-muted">Notify nearby riders</p>
+                </div>
+                <label class="relative inline-flex cursor-pointer">
+                    <input type="checkbox" id="alert-chk" class="sr-only peer" {% if current_user.public_alerts_enabled %}checked{% endif %} onchange="saveSetting('public_alerts_enabled',this.checked)">
+                    <div class="w-11 h-6 bg-rider-border rounded-full peer peer-checked:bg-red-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+            <div class="p-3 bg-rider-surface rounded-xl">
+                <p class="text-rider-text font-medium mb-2">Visibility Radius</p>
+                <select id="radius-sel" onchange="saveSetting('public_location_radius',this.value)" class="w-full p-2 bg-rider-card border border-rider-border rounded-lg text-rider-text">
+                    <option value="5" {% if current_user.public_location_radius == 5 %}selected{% endif %}>5 miles</option>
+                    <option value="10" {% if current_user.public_location_radius == 10 %}selected{% endif %}>10 miles</option>
+                    <option value="20" {% if current_user.public_location_radius == 20 or not current_user.public_location_radius %}selected{% endif %}>20 miles</option>
+                    <option value="50" {% if current_user.public_location_radius == 50 %}selected{% endif %}>50 miles</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== VOICE MODAL ==================== -->
+<div class="modal-backdrop" id="voice-modal" onclick="if(event.target===this)closeVoice()">
+    <div class="modal-content">
+        <div class="p-4 border-b border-rider-border flex justify-between items-center sticky top-0 bg-rider-card">
+            <span class="font-display text-lg text-rider-text">VOICE COMMANDS</span>
+            <button onclick="closeVoice()" class="p-1 text-rider-muted hover:text-rider-text text-2xl">&times;</button>
+        </div>
+        <div class="p-4" id="voice-content"></div>
+    </div>
+</div>
+
+<!-- ==================== INSTALL MODAL ==================== -->
+<div class="modal-backdrop" id="install-modal" onclick="if(event.target===this)closeInstall()">
+    <div class="modal-content">
+        <div class="p-4 border-b border-rider-border flex justify-between items-center sticky top-0 bg-rider-card">
+            <span class="font-display text-lg text-rider-text">INSTALL APP</span>
+            <button onclick="closeInstall()" class="p-1 text-rider-muted hover:text-rider-text text-2xl">&times;</button>
+        </div>
+        <div class="p-4" id="install-content"></div>
+    </div>
+</div>
+
+<!-- ==================== ADD TO GROUP MODAL ==================== -->
+<div class="modal-backdrop" id="addgroup-modal" onclick="if(event.target===this)closeAddGroup()">
+    <div class="modal-content">
+        <div class="p-4 border-b border-rider-border flex justify-between items-center sticky top-0 bg-rider-card">
+            <span class="font-display text-lg text-rider-text">ADD TO GROUP</span>
+            <button onclick="closeAddGroup()" class="p-1 text-rider-muted hover:text-rider-text text-2xl">&times;</button>
+        </div>
+        <div class="p-4">
+            <div class="flex items-center gap-3 mb-4 p-3 bg-rider-surface rounded-xl">
+                <div id="ag-avatar" class="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center text-white font-bold text-lg"></div>
+                <div>
+                    <p id="ag-name" class="text-rider-text font-medium"></p>
+                    <p id="ag-bike" class="text-xs text-rider-muted"></p>
+                </div>
+            </div>
+            <p class="text-sm text-rider-muted mb-3">Select a group to invite this rider:</p>
+            <div id="ag-groups" class="space-y-2"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var map, userMarker, userLat = null, userLng = null;
+var riderMarkers = [], reportMarkers = [], alertMarkers = [];
+var reportType = null;
+var selectedRiderId = null;
+
+// Init
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+    getLocation();
+    loadRiders();
+    loadReports();
+    loadActiveAlerts();
+    setInterval(function() { loadRiders(); loadReports(); loadActiveAlerts(); }, 5000);
+});
+
+function initMap() {
+    map = L.map('map', { 
+        zoomControl: true,
+        attributionControl: true
+    }).setView([55.95, -3.19], 10);
+    
+    // Use CartoDB Dark Matter - free, no API key needed
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+        subdomains: 'abcd',
+        maxZoom: 20
+    }).addTo(map);
+    
+    // Move zoom control to bottom right
+    map.zoomControl.setPosition('bottomright');
+}
+
+function getLocation() {
+    if (!navigator.geolocation) {
+        document.getElementById('loc-text').textContent = 'Geolocation not supported';
+        return;
+    }
+    navigator.geolocation.watchPosition(
+        function(pos) {
+            userLat = pos.coords.latitude;
+            userLng = pos.coords.longitude;
+            document.getElementById('loc-text').textContent = userLat.toFixed(4) + ', ' + userLng.toFixed(4);
+            updateUserMarker();
+            updateServerLocation();
+        },
+        function(err) {
+            document.getElementById('loc-text').textContent = 'Location unavailable';
+        },
+        { enableHighAccuracy: true, maximumAge: 10000 }
+    );
+}
+
+function updateUserMarker() {
+    if (!userLat) return;
+    if (userMarker) {
+        userMarker.setLatLng([userLat, userLng]);
+    } else {
+        // Create a custom icon for user location - larger and more visible
+        var userIcon = L.divIcon({
+            html: '<div style="position:relative;width:24px;height:24px;">' +
+                  '<div style="position:absolute;width:40px;height:40px;top:-8px;left:-8px;background:radial-gradient(circle,rgba(249,115,22,0.4) 0%,transparent 70%);border-radius:50%;animation:userPulse 2s infinite;"></div>' +
+                  '<div style="width:24px;height:24px;background:linear-gradient(135deg,#fb923c,#ea580c);border:3px solid #fff;border-radius:50%;box-shadow:0 4px 12px rgba(249,115,22,0.6);"></div>' +
+                  '</div>',
+            className: 'user-icon',
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+        });
+        
+        userMarker = L.marker([userLat, userLng], { icon: userIcon, zIndexOffset: 500 })
+            .addTo(map)
+            .bindPopup('<div style="text-align:center"><b style="color:#f97316;font-size:14px">📍 YOU ARE HERE</b></div>');
+        map.setView([userLat, userLng], 13);
+    }
+}
+
+function updateServerLocation() {
+    if (!userLat) return;
+    fetch('/api/update-location', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({lat: userLat, lng: userLng})
+    }).catch(function(){});
+}
+
+function loadRiders() {
+    fetch('/api/community/nearby?radius=50')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            riderMarkers.forEach(function(m) { map.removeLayer(m); });
+            riderMarkers = [];
+            
+            (data.riders || []).forEach(function(r) {
+                // Create custom rider marker with icon
+                var initial = (r.name || 'R').charAt(0).toUpperCase();
+                var riderIcon = L.divIcon({
+                    html: '<div class="rider-marker">' + initial + '</div>',
+                    className: 'rider-icon',
+                    iconSize: [36, 36],
+                    iconAnchor: [18, 18]
+                });
+                
+                var m = L.marker([r.lat, r.lng], { icon: riderIcon }).addTo(map);
+                
+                var popup = '<div style="text-align:center;min-width:140px">' +
+                    '<div style="width:40px;height:40px;background:linear-gradient(135deg,#22d3ee,#0891b2);border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:18px">' + initial + '</div>' +
+                    '<b style="font-size:14px">' + escapeHtml(r.name) + '</b>';
+                if (r.bike) popup += '<br><span style="color:#888;font-size:12px">' + escapeHtml(r.bike) + '</span>';
+                popup += '<br><button onclick="showAddToGroup(' + r.id + ',\'' + escapeHtml(r.name) + '\',\'' + escapeHtml(r.bike || '') + '\')" style="margin-top:10px;padding:8px 16px;background:#f97316;color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:12px;font-weight:bold">+ Add to Group</button></div>';
+                
+                m.bindPopup(popup);
+                riderMarkers.push(m);
+            });
+            
+            document.getElementById('rider-count').textContent = (data.riders || []).length;
+        })
+        .catch(function(e) { console.error('Load riders error:', e); });
+}
+
+function loadReports() {
+    fetch('/api/reports/nearby?radius=50')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            reportMarkers.forEach(function(m) { map.removeLayer(m); });
+            reportMarkers = [];
+            
+            var icons = {police:'🚔',crash:'💥',debris:'⚠️',hazard:'🚧',weather:'🌧️',animal:'🦌'};
+            
+            (data.reports || []).forEach(function(r) {
+                var icon = L.divIcon({
+                    html: '<div class="report-marker">' + (icons[r.type] || '📍') + '</div>',
+                    className: 'report-icon', 
+                    iconSize: [40, 40], 
+                    iconAnchor: [20, 20]
+                });
+                var m = L.marker([r.lat, r.lng], {icon: icon}).addTo(map);
+                m.bindPopup('<b>' + (r.type || 'Report').toUpperCase() + '</b><br>' + (r.description || 'No details'));
+                reportMarkers.push(m);
+            });
+            
+            document.getElementById('report-count').textContent = (data.reports || []).length;
+        })
+        .catch(function(e) { console.error('Load reports error:', e); });
+}
+
+function loadActiveAlerts() {
+    fetch('/api/community/alerts?radius=50')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            // Clear old alert markers
+            alertMarkers.forEach(function(m) { map.removeLayer(m); });
+            alertMarkers = [];
+            
+            (data.alerts || []).forEach(function(a) {
+                // Create pulsing emergency marker with double rings
+                var icon = L.divIcon({
+                    html: '<div class="emergency-marker">' +
+                          '<div class="pulse-ring"></div>' +
+                          '<div class="pulse-ring-2"></div>' +
+                          '<div class="marker-center">🚨</div>' +
+                          '</div>',
+                    className: 'emergency-icon',
+                    iconSize: [60, 60],
+                    iconAnchor: [30, 30]
+                });
+                
+                var m = L.marker([a.lat, a.lng], {icon: icon, zIndexOffset: 1000}).addTo(map);
+                
+                var popup = '<div style="text-align:center;min-width:180px;padding:5px">' +
+                    '<div style="font-size:32px;margin-bottom:8px">🚨</div>' +
+                    '<b style="color:#ef4444;font-size:16px;text-transform:uppercase">RIDER DOWN!</b><br>' +
+                    '<span style="color:#e8e8e8;font-size:14px">' + escapeHtml(a.rider_name) + '</span>';
+                if (a.rider_bike) {
+                    popup += '<br><span style="color:#888;font-size:12px">' + escapeHtml(a.rider_bike) + '</span>';
+                }
+                popup += '<br><span style="color:#888;font-size:11px">' + a.minutes_ago + ' min ago</span>';
+                popup += '<br><a href="/alert/' + a.id + '" style="display:inline-block;margin-top:10px;padding:10px 20px;background:#ef4444;color:#fff;border-radius:10px;text-decoration:none;font-size:13px;font-weight:bold">🆘 VIEW ALERT</a>';
+                popup += '</div>';
+                
+                m.bindPopup(popup);
+                alertMarkers.push(m);
+            });
+            
+            // Show toast only once when alerts first appear
+            var alertCount = (data.alerts || []).length;
+            if (alertCount > 0 && !window.alertToastShown) {
+                showToast('🚨 ' + alertCount + ' EMERGENCY ALERT' + (alertCount > 1 ? 'S' : '') + ' NEARBY!', 'error');
+                window.alertToastShown = true;
+                // Reset after 30 seconds so it can show again
+                setTimeout(function() { window.alertToastShown = false; }, 30000);
+            }
+        })
+        .catch(function(e) { console.error('Load alerts error:', e); });
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ========== MENU ==========
+function openMenu() {
+    document.getElementById('side-menu').classList.add('active');
+    document.getElementById('menu-overlay').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closeMenu() {
+    document.getElementById('side-menu').classList.remove('active');
+    document.getElementById('menu-overlay').classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+// ========== REPORT MODAL ==========
+function openReport() { 
+    document.getElementById('report-modal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closeReport() { 
+    document.getElementById('report-modal').classList.remove('active');
+    document.body.style.overflow = '';
+    reportType = null;
+    document.querySelectorAll('.rtype').forEach(function(b) { 
+        b.classList.remove('border-rider-accent'); 
+        b.classList.add('border-rider-border'); 
+    });
+    document.getElementById('submit-btn').disabled = true;
+    document.getElementById('report-desc').value = '';
+}
+
+function selectType(t) {
+    reportType = t;
+    document.querySelectorAll('.rtype').forEach(function(b) {
+        if (b.dataset.t === t) {
+            b.classList.add('border-rider-accent');
+            b.classList.remove('border-rider-border');
+        } else {
+            b.classList.remove('border-rider-accent');
+            b.classList.add('border-rider-border');
+        }
+    });
+    document.getElementById('submit-btn').disabled = false;
+}
+
+function submitReport() {
+    if (!reportType || !userLat) { 
+        showToast('Please select a type and enable location', 'error');
+        return; 
+    }
+    
+    fetch('/api/reports', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            report_type: reportType,
+            lat: userLat, lng: userLng,
+            description: document.getElementById('report-desc').value
+        })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) {
+            closeReport();
+            loadReports();
+            showToast('Report submitted!', 'success');
+        } else {
+            showToast(data.error || 'Failed to submit', 'error');
+        }
+    })
+    .catch(function() { showToast('Error submitting report', 'error'); });
+}
+
+// ========== SETTINGS MODAL ==========
+function openSettings() { 
+    document.getElementById('settings-modal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closeSettings() { 
+    document.getElementById('settings-modal').classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+function saveSetting(key, val) {
+    var body = {};
+    body[key] = val;
+    fetch('/api/community/settings', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+    })
+    .then(function() { showToast('Setting saved', 'success'); })
+    .catch(function() { showToast('Error saving', 'error'); });
+}
+
+// ========== VOICE MODAL ==========
+function openVoice() {
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    var isAndroid = /Android/.test(navigator.userAgent);
+    var html = '';
+    
+    if (isIOS) {
+        html = '<div class="space-y-3">' +
+            '<p class="text-rider-muted">Set up Siri to trigger alerts:</p>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">1. Open Shortcuts app</p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">2. Create new shortcut</p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">3. Add "Open URL" action</p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">4. Paste this URL:</p>' +
+            '<input type="text" value="' + window.location.origin + '/quick-alert" readonly class="w-full mt-2 p-2 bg-rider-card border border-rider-border rounded text-xs text-rider-text" onclick="this.select()">' +
+            '</div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">5. Name it "Rider Down"</p></div>' +
+            '<p class="text-sm text-rider-muted mt-3">Say "Hey Siri, Rider Down" to trigger!</p>' +
+            '</div>';
+    } else if (isAndroid) {
+        html = '<div class="space-y-3">' +
+            '<p class="text-rider-muted">Set up Google Assistant:</p>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">1. Open Google app</p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">2. Go to Settings → Routines</p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">3. Create routine "Rider Down"</p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl"><p class="font-medium text-rider-text">4. Action: Open website URL</p>' +
+            '<input type="text" value="' + window.location.origin + '/quick-alert" readonly class="w-full mt-2 p-2 bg-rider-card border border-rider-border rounded text-xs text-rider-text" onclick="this.select()">' +
+            '</div></div>';
+    } else {
+        html = '<p class="text-rider-muted">Add this URL as a bookmark for quick access:</p>' +
+            '<input type="text" value="' + window.location.origin + '/quick-alert" readonly class="w-full mt-3 p-2 bg-rider-surface border border-rider-border rounded text-sm text-rider-text" onclick="this.select()">';
+    }
+    
+    document.getElementById('voice-content').innerHTML = html;
+    document.getElementById('voice-modal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closeVoice() { 
+    document.getElementById('voice-modal').classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+// ========== INSTALL MODAL ==========
+function openInstall() {
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    var isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+    var html = '';
+    
+    if (isIOS && isSafari) {
+        html = '<div class="space-y-3">' +
+            '<p class="text-rider-muted">Install RiderSafe on your iPhone:</p>' +
+            '<div class="p-3 bg-rider-surface rounded-xl flex items-center gap-3"><span class="text-2xl">1️⃣</span><p class="text-rider-text">Tap the <b>Share</b> button below</p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl flex items-center gap-3"><span class="text-2xl">2️⃣</span><p class="text-rider-text">Scroll and tap <b>Add to Home Screen</b></p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl flex items-center gap-3"><span class="text-2xl">3️⃣</span><p class="text-rider-text">Tap <b>Add</b> in top right</p></div>' +
+            '<p class="text-sm text-rider-success mt-3">✓ Then open from home screen for full app experience!</p>' +
+            '</div>';
+    } else if (isIOS) {
+        html = '<div class="p-4 bg-rider-warning/20 border border-rider-warning/50 rounded-xl">' +
+            '<p class="text-rider-text font-medium">Open in Safari</p>' +
+            '<p class="text-sm text-rider-muted mt-1">For best experience, open this page in Safari to install.</p>' +
+            '</div>';
+    } else {
+        html = '<div class="space-y-3">' +
+            '<p class="text-rider-muted">Install RiderSafe:</p>' +
+            '<div class="p-3 bg-rider-surface rounded-xl flex items-center gap-3"><span class="text-2xl">1️⃣</span><p class="text-rider-text">Tap menu (⋮) in browser</p></div>' +
+            '<div class="p-3 bg-rider-surface rounded-xl flex items-center gap-3"><span class="text-2xl">2️⃣</span><p class="text-rider-text">Tap <b>Install app</b> or <b>Add to Home Screen</b></p></div>' +
+            '</div>';
+    }
+    
+    document.getElementById('install-content').innerHTML = html;
+    document.getElementById('install-modal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closeInstall() { 
+    document.getElementById('install-modal').classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+// ========== ADD TO GROUP ==========
+function showAddToGroup(riderId, name, bike) {
+    selectedRiderId = riderId;
+    document.getElementById('ag-name').textContent = name;
+    document.getElementById('ag-bike').textContent = bike || 'Unknown bike';
+    document.getElementById('ag-avatar').textContent = (name || 'R').charAt(0).toUpperCase();
+    loadMyGroups();
+    document.getElementById('addgroup-modal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeAddGroup() {
+    document.getElementById('addgroup-modal').classList.remove('active');
+    document.body.style.overflow = '';
+    selectedRiderId = null;
+}
+
+function loadMyGroups() {
+    var container = document.getElementById('ag-groups');
+    container.innerHTML = '<p class="text-rider-muted text-sm">Loading groups...</p>';
+    
+    fetch('/api/my-groups')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (!data.groups || data.groups.length === 0) {
+                container.innerHTML = '<p class="text-rider-muted text-sm">You\'re not in any groups yet.</p>' +
+                    '<a href="/groups/create" class="block mt-3 text-center py-2 bg-rider-accent text-white rounded-xl">Create a Group</a>';
+                return;
+            }
+            
+            var html = '';
+            data.groups.forEach(function(g) {
+                html += '<button onclick="inviteToGroup(' + g.id + ',\'' + escapeHtml(g.name) + '\')" ' +
+                    'class="w-full flex items-center justify-between p-3 bg-rider-surface border border-rider-border rounded-xl hover:border-rider-accent transition-colors">' +
+                    '<span class="text-rider-text">' + escapeHtml(g.name) + '</span>' +
+                    '<span class="text-xs text-rider-muted">' + g.member_count + ' members</span>' +
+                    '</button>';
+            });
+            container.innerHTML = html;
+        })
+        .catch(function() {
+            container.innerHTML = '<p class="text-rider-danger text-sm">Error loading groups</p>';
+        });
+}
+
+function inviteToGroup(groupId, groupName) {
+    if (!selectedRiderId) return;
+    
+    fetch('/api/group/' + groupId + '/invite', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({user_id: selectedRiderId})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        closeAddGroup();
+        if (data.success) {
+            showToast('Rider added to ' + groupName + '!', 'success');
+        } else {
+            showToast(data.error || 'Could not add rider', 'error');
+        }
+    })
+    .catch(function() {
+        closeAddGroup();
+        showToast('Error inviting rider', 'error');
+    });
+}
+
+// ========== TOAST ==========
+function showToast(msg, type) {
+    var colors = {success: '#22c55e', error: '#ef4444', info: '#3b82f6'};
+    var toast = document.createElement('div');
+    toast.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:12px;color:#fff;font-size:14px;z-index:99999;';
+    toast.style.backgroundColor = colors[type] || colors.info;
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 3000);
+}
+</script>
+{% endblock %}

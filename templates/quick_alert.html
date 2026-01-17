@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Quick Alert - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col justify-center px-6 py-12">
+    <div class="max-w-sm w-full mx-auto text-center">
+        
+        <!-- Emergency Icon -->
+        <div class="w-24 h-24 bg-rider-danger rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse-danger">
+            <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" 
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+        </div>
+        
+        <h1 class="font-display text-4xl text-rider-danger tracking-wide mb-2">QUICK ALERT</h1>
+        <p class="text-rider-text text-lg mb-2">Send emergency alert to:</p>
+        <p class="text-rider-accent text-2xl font-display tracking-wide mb-8">{{ current_user.group.name|upper }}</p>
+        
+        <!-- Alert Form -->
+        <form method="POST" id="quick-alert-form">
+            <input type="hidden" name="lat" id="lat">
+            <input type="hidden" name="lng" id="lng">
+            
+            <button type="submit" 
+                    class="btn-rider w-full py-5 bg-rider-danger text-white font-bold text-xl rounded-xl
+                           shadow-lg shadow-rider-danger/40 animate-pulse-danger mb-4">
+                🚨 SEND ALERT NOW
+            </button>
+        </form>
+        
+        <a href="{{ url_for('dashboard') }}" 
+           class="block w-full py-3 bg-rider-card border border-rider-border text-rider-muted font-medium rounded-xl">
+            Cancel
+        </a>
+        
+        <p class="text-rider-muted text-sm mt-6">
+            This will immediately notify all {{ current_user.group.members.count() }} members of your group.
+        </p>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Get location for the alert
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                document.getElementById('lat').value = pos.coords.latitude;
+                document.getElementById('lng').value = pos.coords.longitude;
+            },
+            err => console.log('Location not available'),
+            { enableHighAccuracy: true, timeout: 5000 }
+        );
+    }
+    
+    // Auto-submit if triggered via Siri with confirm parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('auto') === '1') {
+        setTimeout(() => {
+            document.getElementById('quick-alert-form').submit();
+        }, 500);
+    }
+</script>
+{% endblock %}

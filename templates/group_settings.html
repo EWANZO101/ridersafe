@@ -1,22 +1,39 @@
 {% extends "base.html" %}
 
-{% block title %}{{ current_user.group.name }} - RiderSafe{% endblock %}
+{% block title %}{{ group.name }} - RiderSafe{% endblock %}
 
 {% block content %}
 <div class="px-4 pt-6 pb-4">
     
     <!-- Header -->
     <div class="flex items-center gap-4 mb-6">
-        <a href="{{ url_for('dashboard') }}" 
+        <a href="{{ url_for('groups_page') }}" 
            class="w-10 h-10 bg-rider-card border border-rider-border rounded-xl flex items-center justify-center">
             <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
         </a>
         <div>
-            <h1 class="font-display text-3xl text-rider-text tracking-wide">{{ current_user.group.name|upper }}</h1>
+            <h1 class="font-display text-3xl text-rider-text tracking-wide">{{ group.name|upper }}</h1>
             <p class="text-sm text-rider-muted">{{ members|length }} member{% if members|length != 1 %}s{% endif %}</p>
         </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-2 gap-3 mb-6">
+        <a href="{{ url_for('group_chat', code=group.code) }}" class="p-4 bg-cyan-500/20 border border-cyan-500/50 rounded-xl text-center">
+            <svg class="w-8 h-8 text-cyan-400 mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
+            </svg>
+            <p class="text-cyan-400 font-medium">Group Chat</p>
+        </a>
+        <a href="{{ url_for('group_map', code=group.code) }}" class="p-4 bg-green-500/20 border border-green-500/50 rounded-xl text-center">
+            <svg class="w-8 h-8 text-green-400 mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+            </svg>
+            <p class="text-green-400 font-medium">Group Map</p>
+        </a>
     </div>
     
     <!-- Invite Section -->
@@ -40,9 +57,9 @@
             <div class="flex items-center gap-2">
                 <div class="flex-1 px-4 py-3 bg-rider-surface border border-rider-border rounded-xl 
                             text-center text-2xl font-display tracking-[0.3em] text-rider-accent">
-                    {{ current_user.group.code }}
+                    {{ group.code }}
                 </div>
-                <button onclick="copyText('{{ current_user.group.code }}')"
+                <button onclick="copyText('{{ group.code }}')"
                         class="w-12 h-12 bg-rider-surface border border-rider-border rounded-xl 
                                flex items-center justify-center hover:bg-rider-card transition-colors">
                     <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -118,56 +135,131 @@
     </div>
     
     <!-- Leave Group -->
-    <form method="POST" action="{{ url_for('leave_group') }}">
-        <button type="submit" 
-                onclick="return confirm('Are you sure you want to leave this group?')"
-                class="w-full py-3 bg-transparent border border-rider-danger/50 text-rider-danger font-medium rounded-xl
-                       hover:bg-rider-danger/10 transition-colors">
-            Leave Group
-        </button>
-    </form>
+    <button onclick="confirmLeaveGroup({{ group.id }}, '{{ group.name }}')"
+            class="w-full py-3 bg-transparent border border-rider-danger/50 text-rider-danger font-medium rounded-xl
+                   hover:bg-rider-danger/10 transition-colors">
+        Leave Group
+    </button>
     
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-    function copyText(text) {
-        navigator.clipboard.writeText(text).then(() => {
-            // Show toast
-            const toast = document.createElement('div');
-            toast.className = 'toast animate-slide-up';
-            toast.innerHTML = `
-                <div class="flex items-center gap-3 px-5 py-3 rounded-lg shadow-xl bg-rider-success/20 border border-rider-success/40 text-rider-success">
-                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                    </svg>
-                    <span class="font-medium">Copied to clipboard!</span>
-                </div>
-            `;
-            document.body.appendChild(toast);
-            setTimeout(() => {
-                toast.remove();
-            }, 2000);
-        });
+    function confirmLeaveGroup(groupId, groupName) {
+        if (confirm('Are you sure you want to leave "' + groupName + '"?\n\nYou will no longer receive alerts from this group.')) {
+            fetch('/api/group/' + groupId + '/leave', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    window.location.href = '/groups';
+                } else {
+                    alert(data.error || 'Failed to leave group');
+                }
+            })
+            .catch(function() {
+                alert('Error leaving group');
+            });
+        }
+    }
+    
+    function showToast(message, isSuccess = true) {
+        const toast = document.createElement('div');
+        toast.className = 'toast animate-slide-up';
+        toast.innerHTML = `
+            <div class="flex items-center gap-3 px-5 py-3 rounded-lg shadow-xl ${isSuccess ? 'bg-rider-success/20 border border-rider-success/40 text-rider-success' : 'bg-rider-danger/20 border border-rider-danger/40 text-rider-danger'}">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    ${isSuccess ? '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>' : '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>'}
+                </svg>
+                <span class="font-medium">${message}</span>
+            </div>
+        `;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2500);
+    }
+    
+    async function copyText(text) {
+        try {
+            // Modern clipboard API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                showToast('Copied to clipboard!');
+                return true;
+            }
+        } catch (err) {
+            console.log('Clipboard API failed, trying fallback');
+        }
+        
+        // Fallback for iOS and older browsers
+        try {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            textArea.style.top = '0';
+            textArea.setAttribute('readonly', '');
+            document.body.appendChild(textArea);
+            
+            // iOS specific
+            const range = document.createRange();
+            range.selectNodeContents(textArea);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            textArea.setSelectionRange(0, 999999);
+            
+            const success = document.execCommand('copy');
+            document.body.removeChild(textArea);
+            
+            if (success) {
+                showToast('Copied to clipboard!');
+                return true;
+            }
+        } catch (err) {
+            console.error('Fallback copy failed:', err);
+        }
+        
+        showToast('Copy failed - please copy manually', false);
+        return false;
     }
     
     async function shareInvite() {
+        const inviteLink = '{{ invite_link }}';
+        const groupCode = '{{ group.code }}';
+        const groupName = '{{ group.name }}';
+        
         const shareData = {
-            title: 'Join {{ current_user.group.name }} on RiderSafe',
-            text: 'Join my riding group on RiderSafe! Use code: {{ current_user.group.code }}',
-            url: '{{ invite_link }}'
+            title: `Join ${groupName} on RiderSafe`,
+            text: `Join my riding group on RiderSafe!\n\nGroup: ${groupName}\nCode: ${groupCode}\n\nClick the link to join:`,
+            url: inviteLink
         };
         
-        if (navigator.share) {
+        // Try native share first (works great on mobile)
+        if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
             try {
                 await navigator.share(shareData);
+                return;
             } catch (err) {
-                copyText('{{ invite_link }}');
+                if (err.name !== 'AbortError') {
+                    console.log('Share failed, falling back to copy');
+                } else {
+                    return; // User cancelled
+                }
             }
-        } else {
-            copyText('{{ invite_link }}');
         }
+        
+        // Fallback: copy the full invite message
+        const fullMessage = `Join ${groupName} on RiderSafe!\n\nCode: ${groupCode}\nLink: ${inviteLink}`;
+        await copyText(fullMessage);
     }
+    
+    // Also allow clicking on the invite link input to select all
+    document.getElementById('invite-link')?.addEventListener('click', function() {
+        this.select();
+        this.setSelectionRange(0, 99999);
+    });
 </script>
 {% endblock %}

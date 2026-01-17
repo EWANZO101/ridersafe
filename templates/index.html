@@ -5,8 +5,69 @@
 {% block content %}
 <div class="min-h-screen flex flex-col">
     
+    <!-- Device/Display Settings Prompt (shown once) -->
+    <div id="device-prompt" class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-6 hidden">
+        <div class="bg-rider-card border border-rider-border rounded-2xl p-6 max-w-sm w-full animate-scale-in">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-rider-accent/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <h2 class="font-display text-xl text-rider-text">DISPLAY SETTINGS</h2>
+                <p class="text-sm text-rider-muted mt-2">Is the page displaying correctly on your device?</p>
+            </div>
+            
+            <div class="space-y-3 mb-6">
+                <button onclick="setDisplayPref('auto')" 
+                        class="w-full py-3 bg-rider-success/20 border border-rider-success text-rider-success rounded-xl font-medium">
+                    ✓ Looks Great!
+                </button>
+                <button onclick="showSizeOptions()" 
+                        class="w-full py-3 bg-rider-surface border border-rider-border text-rider-text rounded-xl">
+                    Adjust Size...
+                </button>
+            </div>
+            
+            <div id="size-options" class="hidden space-y-2 mb-4">
+                <p class="text-sm text-rider-muted mb-2">Select display size:</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setDisplayPref('small')" class="py-2 bg-rider-surface border border-rider-border rounded-lg text-sm text-rider-text">Small</button>
+                    <button onclick="setDisplayPref('medium')" class="py-2 bg-rider-surface border-2 border-rider-accent rounded-lg text-sm text-rider-accent font-bold">Medium</button>
+                    <button onclick="setDisplayPref('large')" class="py-2 bg-rider-surface border border-rider-border rounded-lg text-sm text-rider-text">Large</button>
+                </div>
+            </div>
+            
+            <button onclick="dismissDevicePrompt()" class="w-full text-center text-rider-muted text-sm hover:text-rider-text">
+                Skip for now
+            </button>
+            
+            <p id="prompt-countdown" class="text-center text-xs text-rider-muted mt-4">Auto-closing in <span id="countdown-num">30</span>s</p>
+        </div>
+    </div>
+    
+    <!-- Quick Report Banner - Always visible -->
+    <a href="{{ url_for('road_reports_page') }}" 
+       class="bg-gradient-to-r from-rider-accent/20 to-rider-danger/20 border-b border-rider-border px-4 py-3 flex items-center justify-between hover:from-rider-accent/30 hover:to-rider-danger/30 transition-colors">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-rider-warning/20 rounded-lg flex items-center justify-center">
+                <svg class="w-6 h-6 text-rider-warning" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                </svg>
+            </div>
+            <div>
+                <p class="font-semibold text-rider-text text-sm">Report Road Hazards</p>
+                <p class="text-xs text-rider-muted">Help fellow riders - Police, Crashes, Debris</p>
+            </div>
+        </div>
+        <svg class="w-5 h-5 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+    </a>
+    
     <!-- Hero Section -->
-    <div class="relative flex-1 flex flex-col justify-center items-center px-6 py-16 texture-overlay">
+    <div class="relative flex-1 flex flex-col justify-center items-center px-6 py-12 texture-overlay">
         <!-- Background accent -->
         <div class="absolute inset-0 overflow-hidden">
             <div class="absolute top-1/4 -left-1/4 w-96 h-96 bg-rider-accent/10 rounded-full blur-3xl"></div>
@@ -15,10 +76,22 @@
         
         <div class="relative z-10 max-w-md w-full text-center">
             <!-- Logo -->
-            <div class="mb-8 animate-fade-in">
-                <div class="inline-flex items-center justify-center w-20 h-20 bg-rider-card border-2 border-rider-accent rounded-2xl mb-4 shadow-xl">
-                    <svg class="w-12 h-12 text-rider-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            <div class="mb-6 animate-fade-in">
+                <div class="inline-flex items-center justify-center w-24 h-24 bg-rider-card border-2 border-rider-accent rounded-2xl mb-4 shadow-xl shadow-rider-accent/20">
+                    <!-- Shield with motorcycle -->
+                    <svg class="w-16 h-16" viewBox="0 0 64 64" fill="none">
+                        <!-- Shield outline -->
+                        <path d="M32 6 L54 14 L54 32 C54 46 44 56 32 60 C20 56 10 46 10 32 L10 14 Z" 
+                              stroke="#f97316" stroke-width="2.5" fill="none"/>
+                        <!-- Motorcycle -->
+                        <g transform="translate(32, 34)">
+                            <circle cx="-12" cy="8" r="6" fill="none" stroke="#e5e5e5" stroke-width="2"/>
+                            <circle cx="-12" cy="8" r="2" fill="#f97316"/>
+                            <circle cx="12" cy="8" r="6" fill="none" stroke="#e5e5e5" stroke-width="2"/>
+                            <circle cx="12" cy="8" r="2" fill="#f97316"/>
+                            <path d="M-12 8 L-5 -2 L8 -5 L12 8" fill="none" stroke="#e5e5e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M-7 -3 L-10 -10" stroke="#e5e5e5" stroke-width="2" stroke-linecap="round"/>
+                        </g>
                     </svg>
                 </div>
                 <h1 class="font-display text-5xl md:text-6xl text-rider-text tracking-wider">
@@ -28,7 +101,7 @@
             </div>
             
             <!-- Value Props -->
-            <div class="space-y-4 mb-10 animate-slide-up" style="opacity: 0; animation-delay: 0.1s;">
+            <div class="space-y-3 mb-8 animate-slide-up" style="opacity: 0; animation-delay: 0.1s;">
                 <div class="flex items-center gap-4 bg-rider-card/50 backdrop-blur border border-rider-border rounded-xl p-4 text-left">
                     <div class="w-12 h-12 bg-rider-accent/20 rounded-lg flex items-center justify-center flex-shrink-0">
                         <svg class="w-6 h-6 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -43,30 +116,27 @@
                 </div>
                 
                 <div class="flex items-center gap-4 bg-rider-card/50 backdrop-blur border border-rider-border rounded-xl p-4 text-left">
-                    <div class="w-12 h-12 bg-rider-success/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-6 h-6 text-rider-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="w-12 h-12 bg-rider-danger/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-rider-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                         </svg>
                     </div>
                     <div>
-                        <h3 class="font-semibold text-rider-text">One-Tap Emergency Calls</h3>
-                        <p class="text-sm text-rider-muted">Access contacts instantly when it matters</p>
+                        <h3 class="font-semibold text-rider-text">Crash & Fall Detection</h3>
+                        <p class="text-sm text-rider-muted">Auto-SOS with countdown timer</p>
                     </div>
                 </div>
                 
                 <div class="flex items-center gap-4 bg-rider-card/50 backdrop-blur border border-rider-border rounded-xl p-4 text-left">
-                    <div class="w-12 h-12 bg-rider-danger/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-6 h-6 text-rider-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <div class="w-12 h-12 bg-rider-warning/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-rider-warning" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/>
                         </svg>
                     </div>
                     <div>
-                        <h3 class="font-semibold text-rider-text">Live Location & Alerts</h3>
-                        <p class="text-sm text-rider-muted">Share GPS and trigger SOS alerts</p>
+                        <h3 class="font-semibold text-rider-text">Community Road Reports</h3>
+                        <p class="text-sm text-rider-muted">Police, crashes, debris alerts nearby</p>
                     </div>
                 </div>
             </div>
@@ -78,21 +148,126 @@
                           hover:bg-rider-accent/90 transition-all shadow-lg shadow-rider-accent/30">
                     Get Started Free
                 </a>
+                
                 <a href="{{ url_for('login') }}" 
-                   class="btn-rider block w-full py-4 px-6 bg-rider-card border border-rider-border text-rider-text 
-                          font-semibold text-lg rounded-xl hover:bg-rider-surface transition-all">
+                   class="block w-full py-4 px-6 bg-rider-card border-2 border-rider-border text-rider-text font-semibold rounded-xl
+                          hover:border-rider-accent hover:text-rider-accent transition-all">
                     Sign In
+                </a>
+                
+                <a href="{{ url_for('road_reports_page') }}" 
+                   class="block w-full py-3 text-rider-muted hover:text-rider-accent transition-colors text-sm">
+                    📍 View Road Reports (No Login Required)
+                </a>
+                
+                <a href="{{ url_for('community_chat') }}" 
+                   class="block w-full py-3 text-rider-muted hover:text-rider-accent transition-colors text-sm">
+                    💬 Community Chat (No Login Required)
                 </a>
             </div>
         </div>
     </div>
     
-    <!-- Footer -->
-    <footer class="py-6 px-6 text-center border-t border-rider-border">
-        <p class="text-rider-muted text-sm">
-            Built for riders, by riders. Stay safe out there. 🏍️
-        </p>
-    </footer>
+    <!-- Works on All Devices Badge -->
+    <div class="bg-rider-card border-t border-rider-border px-4 py-4">
+        <div class="max-w-md mx-auto flex items-center justify-center gap-4 text-rider-muted text-sm">
+            <span>📱 iPhone</span>
+            <span>•</span>
+            <span>🤖 Android</span>
+            <span>•</span>
+            <span>💻 PC/Mac</span>
+            <span>•</span>
+            <span>📟 Tablet</span>
+        </div>
+    </div>
     
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let countdownTimer;
+    let countdownValue = 30;
+    
+    // Check if we should show the device prompt
+    document.addEventListener('DOMContentLoaded', () => {
+        const dismissed = localStorage.getItem('ridersafe_display_dismissed');
+        const displayPref = localStorage.getItem('ridersafe_display_pref');
+        
+        if (!dismissed && !displayPref) {
+            // Show prompt after a short delay
+            setTimeout(() => {
+                document.getElementById('device-prompt').classList.remove('hidden');
+                startCountdown();
+            }, 1000);
+        } else if (displayPref && displayPref !== 'auto') {
+            applyDisplayPref(displayPref);
+        }
+    });
+    
+    function startCountdown() {
+        countdownTimer = setInterval(() => {
+            countdownValue--;
+            document.getElementById('countdown-num').textContent = countdownValue;
+            
+            if (countdownValue <= 0) {
+                dismissDevicePrompt();
+            }
+        }, 1000);
+    }
+    
+    function showSizeOptions() {
+        document.getElementById('size-options').classList.remove('hidden');
+    }
+    
+    function setDisplayPref(pref) {
+        localStorage.setItem('ridersafe_display_pref', pref);
+        localStorage.setItem('ridersafe_display_dismissed', 'true');
+        clearInterval(countdownTimer);
+        document.getElementById('device-prompt').classList.add('hidden');
+        
+        if (pref !== 'auto') {
+            applyDisplayPref(pref);
+        }
+        
+        // Save to server if logged in
+        fetch('/api/device-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ui_scale_preference: pref })
+        }).catch(() => {});
+    }
+    
+    function applyDisplayPref(pref) {
+        const html = document.documentElement;
+        html.classList.remove('ui-small', 'ui-medium', 'ui-large');
+        if (pref !== 'auto') {
+            html.classList.add('ui-' + pref);
+        }
+    }
+    
+    function dismissDevicePrompt() {
+        localStorage.setItem('ridersafe_display_dismissed', 'true');
+        clearInterval(countdownTimer);
+        document.getElementById('device-prompt').classList.add('hidden');
+    }
+</script>
+
+<style>
+    /* UI Scale Classes */
+    .ui-small { font-size: 14px; }
+    .ui-medium { font-size: 16px; }
+    .ui-large { font-size: 18px; }
+    
+    .ui-small .font-display { letter-spacing: 0.05em; }
+    .ui-large .font-display { letter-spacing: 0.15em; }
+    
+    @keyframes scale-in {
+        from { transform: scale(0.9); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+    .animate-scale-in {
+        animation: scale-in 0.3s ease-out forwards;
+    }
+</style>
 {% endblock %}

@@ -110,6 +110,8 @@
     let markers = {};
     let myPosition = null;
     let watchId = null;
+    let locationRetries = 0;
+    const MAX_RETRIES = 3;
     
     // Initialize map
     function initMap() {
@@ -132,77 +134,169 @@
         // Load group members' positions
         loadGroupLocations();
         
-        // Refresh locations every 15 seconds
-        setInterval(loadGroupLocations, 15000);
+        // Refresh locations every 10 seconds
+        setInterval(loadGroupLocations, 10000);
+        
+        // Update own location every 5 seconds if we have it
+        setInterval(() => {
+            if (myPosition) {
+                sendLocationToServer(myPosition.lat, myPosition.lng);
+            }
+        }, 5000);
     }
     
     function startLocationTracking() {
         if (!navigator.geolocation) {
             updateGpsStatus(false, 'GPS not supported');
+            showLocationError('Your browser does not support GPS location.');
             return;
         }
         
+        updateGpsStatus(false, 'Requesting GPS...');
+        
         const options = {
             enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 5000
+            timeout: 15000,
+            maximumAge: 0
         };
         
-        watchId = navigator.geolocation.watchPosition(
+        // Use the permission system from base.html
+        getLocationWithPermission(
+            // Success - start watching
             position => {
-                myPosition = {
-                    lat: position.coords.latitude,
-                    lng: position.coords.longitude
-                };
-                
-                updateGpsStatus(true, 'GPS Active');
-                
-                // Update server with position
-                fetch('/api/location', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(myPosition)
-                });
-                
-                // Update own marker
-                updateMarker('me', {
-                    id: 'me',
-                    name: 'You',
-                    lat: myPosition.lat,
-                    lng: myPosition.lng,
-                    is_me: true
-                });
+                handlePositionSuccess(position, true);
+                // Then start watching
+                watchId = navigator.geolocation.watchPosition(
+                    position => handlePositionSuccess(position, false),
+                    error => handlePositionError(error, false),
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 30000,
+                        maximumAge: 5000
+                    }
+                );
             },
-            error => {
-                console.error('Geolocation error:', error);
-                updateGpsStatus(false, 'GPS Error');
-            },
-            options
+            // Error
+            error => handlePositionError(error, true)
         );
+    }
+    
+    function handlePositionSuccess(position, isInitial) {
+        locationRetries = 0;
+        
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        const accuracy = position.coords.accuracy;
+        
+        myPosition = { lat, lng, accuracy };
+        
+        updateGpsStatus(true, `GPS Active (±${Math.round(accuracy)}m)`);
+        
+        // Send to server
+        sendLocationToServer(lat, lng);
+        
+        // Update own marker
+        updateMarker('me', {
+            id: 'me',
+            name: 'You',
+            lat: lat,
+            lng: lng,
+            is_me: true
+        });
+        
+        // Center map on first successful position
+        if (isInitial) {
+            map.setView([lat, lng], 15);
+        }
+    }
+    
+    function handlePositionError(error, isInitial) {
+        console.error('Geolocation error:', error);
+        
+        let message = 'Location error';
+        switch (error.code) {
+            case error.PERMISSION_DENIED:
+                message = 'Location access denied';
+                showLocationError('Please enable location access in your browser/device settings to use the map.');
+                break;
+            case error.POSITION_UNAVAILABLE:
+                message = 'Location unavailable';
+                if (locationRetries < MAX_RETRIES) {
+                    locationRetries++;
+                    setTimeout(startLocationTracking, 2000);
+                    message = `Retrying... (${locationRetries}/${MAX_RETRIES})`;
+                }
+                break;
+            case error.TIMEOUT:
+                message = 'Location timeout';
+                if (locationRetries < MAX_RETRIES) {
+                    locationRetries++;
+                    setTimeout(startLocationTracking, 1000);
+                    message = `Retrying... (${locationRetries}/${MAX_RETRIES})`;
+                }
+                break;
+        }
+        
+        updateGpsStatus(false, message);
+    }
+    
+    function showLocationError(message) {
+        const existingError = document.getElementById('location-error');
+        if (existingError) existingError.remove();
+        
+        const errorDiv = document.createElement('div');
+        errorDiv.id = 'location-error';
+        errorDiv.className = 'absolute top-16 left-4 right-4 z-[1000] bg-rider-danger/90 text-white p-4 rounded-xl text-sm';
+        errorDiv.innerHTML = `
+            <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                </svg>
+                <div>
+                    <p class="font-semibold">Location Access Required</p>
+                    <p class="opacity-90">${message}</p>
+                </div>
+                <button onclick="this.parentElement.parentElement.remove()" class="ml-auto text-white/70 hover:text-white">✕</button>
+            </div>
+        `;
+        document.querySelector('.flex-1.relative').appendChild(errorDiv);
+    }
+    
+    function sendLocationToServer(lat, lng) {
+        fetch('/api/location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lat, lng })
+        }).catch(err => console.log('Failed to send location:', err));
     }
     
     function updateGpsStatus(active, text) {
         const indicator = document.getElementById('gps-indicator');
         const statusText = document.getElementById('gps-text');
         
-        indicator.className = active 
-            ? 'w-2 h-2 rounded-full bg-rider-success animate-pulse' 
-            : 'w-2 h-2 rounded-full bg-rider-muted';
+        if (active) {
+            indicator.className = 'w-2 h-2 rounded-full bg-rider-success animate-pulse';
+            statusText.className = 'text-xs text-rider-success';
+        } else {
+            indicator.className = 'w-2 h-2 rounded-full bg-rider-warning';
+            statusText.className = 'text-xs text-rider-warning';
+        }
         statusText.textContent = text;
-        statusText.className = active ? 'text-xs text-rider-success' : 'text-xs text-rider-muted';
     }
     
     function loadGroupLocations() {
         fetch('/api/locations')
             .then(r => r.json())
             .then(data => {
-                data.members.forEach(member => {
-                    if (!member.is_me) {
-                        updateMarker(member.id, member);
-                    }
-                });
+                if (data.members) {
+                    data.members.forEach(member => {
+                        if (!member.is_me) {
+                            updateMarker(member.id, member);
+                        }
+                    });
+                }
             })
-            .catch(err => console.error('Failed to load locations:', err));
+            .catch(err => console.log('Failed to load locations:', err));
     }
     
     function updateMarker(id, data) {
@@ -212,8 +306,8 @@
             markers[key].setLatLng([data.lat, data.lng]);
         } else {
             const icon = L.divIcon({
-                className: 'rider-marker' + (data.is_me ? ' me' : ''),
-                html: data.name[0].toUpperCase(),
+                className: '',
+                html: `<div class="rider-marker ${data.is_me ? 'me' : ''}">${data.name[0].toUpperCase()}</div>`,
                 iconSize: [40, 40],
                 iconAnchor: [20, 20]
             });
@@ -231,25 +325,54 @@
             
             marker.bindPopup(popupContent);
             markers[key] = marker;
-            
-            // Center map on first position
-            if (data.is_me && Object.keys(markers).length === 1) {
-                map.setView([data.lat, data.lng], 14);
-            }
         }
     }
     
     function centerOnMe() {
         if (myPosition) {
-            map.setView([myPosition.lat, myPosition.lng], 15);
-        } else if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(pos => {
-                map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+            map.setView([myPosition.lat, myPosition.lng], 16);
+        } else {
+            // Try to get position again
+            updateGpsStatus(false, 'Getting location...');
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    myPosition = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                    map.setView([myPosition.lat, myPosition.lng], 16);
+                    handlePositionSuccess(pos, false);
+                },
+                err => {
+                    showLocationError('Could not get your location. Please check your settings.');
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+    }
+    
+    // Request permission on iOS (must be triggered by user action)
+    function requestLocationPermission() {
+        if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({ name: 'geolocation' }).then(result => {
+                if (result.state === 'prompt') {
+                    // Will prompt user
+                    startLocationTracking();
+                } else if (result.state === 'denied') {
+                    showLocationError('Location access was denied. Please enable it in your device settings.');
+                }
             });
+        } else {
+            // Fallback for browsers that don't support permissions API
+            startLocationTracking();
         }
     }
     
     // Initialize when page loads
     document.addEventListener('DOMContentLoaded', initMap);
+    
+    // Clean up on page leave
+    window.addEventListener('beforeunload', () => {
+        if (watchId) {
+            navigator.geolocation.clearWatch(watchId);
+        }
+    });
 </script>
 {% endblock %}

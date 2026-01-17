@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 
-{% block title %}Trigger Alert - RiderSafe{% endblock %}
+{% block title %}Emergency Alert - RiderSafe{% endblock %}
 
 {% block content %}
-<div class="px-4 pt-6 pb-4">
+<div class="px-4 pt-6 pb-24">
     
     <!-- Header -->
     <div class="flex items-center gap-4 mb-6">
@@ -13,143 +13,418 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
         </a>
-        <h1 class="font-display text-3xl text-rider-danger tracking-wide">EMERGENCY ALERT</h1>
+        <h1 class="font-display text-3xl text-rider-danger tracking-wide">EMERGENCY</h1>
     </div>
     
-    <!-- Warning Card -->
-    <div class="bg-rider-danger/20 border-2 border-rider-danger rounded-xl p-5 mb-6 danger-stripes">
-        <div class="flex items-start gap-4">
-            <div class="w-12 h-12 bg-rider-danger rounded-xl flex items-center justify-center flex-shrink-0">
-                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" 
-                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+    <!-- Alert Type Selection -->
+    <div class="mb-6">
+        <p class="text-sm text-rider-muted mb-3">Who needs help?</p>
+        <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="selectAlertType('self')" id="type-self"
+                    class="p-4 bg-rider-card border-2 border-rider-danger rounded-xl text-center transition-all">
+                <span class="text-3xl block mb-2">🙋</span>
+                <span class="font-bold text-rider-text">I'M DOWN</span>
+                <p class="text-xs text-rider-muted mt-1">I need help</p>
+            </button>
+            <button type="button" onclick="selectAlertType('other')" id="type-other"
+                    class="p-4 bg-rider-card border-2 border-rider-border rounded-xl text-center transition-all">
+                <span class="text-3xl block mb-2">🏍️</span>
+                <span class="font-bold text-rider-text">OTHER RIDER</span>
+                <p class="text-xs text-rider-muted mt-1">I see someone down</p>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Call Emergency Services -->
+    <div class="mb-6 p-4 bg-rider-danger/20 border border-rider-danger/50 rounded-xl">
+        <p class="text-sm text-rider-muted mb-3 text-center">Call emergency services immediately</p>
+        <button onclick="confirmEmergencyCall('{{ current_user.emergency_number or '999' }}')" 
+           class="w-full flex items-center justify-center gap-3 py-4 bg-rider-danger text-white font-bold text-xl rounded-xl">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/>
+            </svg>
+            CALL {{ current_user.emergency_number or '999' }}
+        </button>
+        <p class="text-xs text-rider-muted text-center mt-2">
+            {% if current_user.country == 'US' %}911 - USA{% elif current_user.country == 'EU' %}112 - Europe{% else %}999 - UK{% endif %}
+            · <a href="{{ url_for('profile') }}#emergency" class="text-rider-accent">Change in settings</a>
+        </p>
+    </div>
+    
+    <!-- Emergency Call Confirmation Modal -->
+    <div id="emergency-call-modal" class="fixed inset-0 bg-black/95 z-[9999] hidden items-center justify-center p-4">
+        <div class="bg-rider-card border-2 border-rider-danger rounded-2xl w-full max-w-sm overflow-hidden">
+            <div class="bg-rider-danger p-4 text-center">
+                <svg class="w-12 h-12 text-white mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
                 </svg>
+                <h2 class="text-white text-xl font-bold">CONFIRM EMERGENCY CALL</h2>
             </div>
-            <div>
-                <h3 class="font-bold text-rider-danger text-lg">Rider Down Alert</h3>
-                <p class="text-rider-text mt-1">
-                    This will notify all members of <strong>{{ current_user.group.name }}</strong> 
-                    that you need immediate help.
+            <div class="p-6">
+                <p class="text-rider-text text-center mb-4">
+                    You are about to call <span class="font-bold text-rider-danger text-xl" id="emergency-number-display">999</span>
+                </p>
+                <p class="text-rider-muted text-sm text-center mb-6">
+                    Only call emergency services if you have a real emergency. False calls may result in legal consequences.
+                </p>
+                
+                <div class="space-y-3">
+                    <button id="confirm-call-btn" onclick="makeEmergencyCall()" 
+                            class="w-full py-4 bg-rider-danger text-white font-bold text-lg rounded-xl flex items-center justify-center gap-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/>
+                        </svg>
+                        YES, CALL NOW
+                    </button>
+                    <button onclick="closeEmergencyModal()" 
+                            class="w-full py-3 bg-rider-surface border border-rider-border text-rider-text font-medium rounded-xl">
+                        Cancel - Go Back
+                    </button>
+                </div>
+                
+                <p class="text-xs text-rider-muted text-center mt-4">
+                    Press and hold for 2 seconds to call
                 </p>
             </div>
         </div>
     </div>
     
     <!-- Location Card -->
-    <div class="bg-rider-card border border-rider-border rounded-xl p-5 mb-6">
-        <h3 class="font-display text-lg text-rider-accent mb-3 tracking-wide">YOUR LOCATION</h3>
-        
-        <div id="location-status" class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-rider-surface border border-rider-border rounded-lg flex items-center justify-center">
-                <svg class="w-5 h-5 text-rider-muted animate-spin" id="location-spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-            </div>
-            <div>
-                <p class="text-rider-text" id="location-text">Getting your location...</p>
-                <p class="text-sm text-rider-muted" id="location-coords"></p>
-            </div>
+    <div class="bg-rider-card border border-rider-border rounded-xl p-4 mb-6">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-sm text-rider-muted">📍 Location</span>
+            <span id="location-status" class="text-xs text-rider-muted">Getting location...</span>
         </div>
+        <p class="text-rider-text font-mono text-sm" id="location-coords">--</p>
     </div>
     
     <!-- Alert Form -->
-    <form method="POST" id="alert-form" class="space-y-5">
+    <form method="POST" id="alert-form" class="space-y-4">
         <input type="hidden" name="lat" id="lat">
         <input type="hidden" name="lng" id="lng">
+        <input type="hidden" name="alert_type" id="alert_type" value="self">
         
-        <div>
-            <label for="message" class="block text-sm font-medium text-rider-muted mb-2">
-                Additional Info (optional)
-            </label>
-            <textarea id="message" name="message" rows="3"
-                      class="w-full px-4 py-3 bg-rider-card border border-rider-border rounded-xl text-rider-text
-                             placeholder-rider-muted focus:border-rider-danger transition-colors resize-none"
-                      placeholder="What happened? Any injuries?"></textarea>
+        <!-- Other Rider Info (shown when "other" selected) -->
+        <div id="other-rider-info" class="hidden space-y-4">
+            
+            <!-- Select Group Member -->
+            {% if current_user.group %}
+            <div id="group-member-select">
+                <label class="block text-sm text-rider-muted mb-2">Select group member (optional)</label>
+                <div id="group-members-list" class="space-y-2 max-h-40 overflow-y-auto">
+                    <!-- Loaded via JS -->
+                </div>
+                <input type="hidden" name="affected_user_id" id="affected_user_id">
+                <p class="text-xs text-rider-muted mt-2">Or describe the rider below if not in your group</p>
+            </div>
+            {% endif %}
+            
+            <div>
+                <label class="block text-sm text-rider-muted mb-2">How many riders?</label>
+                <div class="grid grid-cols-4 gap-2">
+                    <button type="button" onclick="selectCount(1)" class="rider-count-btn py-3 bg-rider-surface border border-rider-accent rounded-xl text-rider-text font-bold">1</button>
+                    <button type="button" onclick="selectCount(2)" class="rider-count-btn py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text font-bold">2</button>
+                    <button type="button" onclick="selectCount(3)" class="rider-count-btn py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text font-bold">3+</button>
+                    <button type="button" onclick="selectCount(0)" class="rider-count-btn py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text font-bold">?</button>
+                </div>
+                <input type="hidden" name="rider_count" id="rider_count" value="1">
+            </div>
+            
+            <div>
+                <label class="block text-sm text-rider-muted mb-2">Condition (if visible)</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="selectCondition('conscious')" class="condition-btn py-3 px-4 bg-rider-surface border border-rider-border rounded-xl text-rider-text text-sm">
+                        ✓ Conscious
+                    </button>
+                    <button type="button" onclick="selectCondition('unconscious')" class="condition-btn py-3 px-4 bg-rider-surface border border-rider-border rounded-xl text-rider-text text-sm">
+                        ⚠️ Unconscious
+                    </button>
+                    <button type="button" onclick="selectCondition('moving')" class="condition-btn py-3 px-4 bg-rider-surface border border-rider-border rounded-xl text-rider-text text-sm">
+                        🚶 Moving
+                    </button>
+                    <button type="button" onclick="selectCondition('unknown')" class="condition-btn py-3 px-4 bg-rider-surface border border-rider-accent rounded-xl text-rider-text text-sm">
+                        ❓ Unknown
+                    </button>
+                </div>
+                <input type="hidden" name="condition" id="condition" value="unknown">
+            </div>
         </div>
         
+        <div>
+            <label for="message" class="block text-sm text-rider-muted mb-2">
+                Additional Info
+            </label>
+            <textarea id="message" name="message" rows="2"
+                      class="w-full px-4 py-3 bg-rider-card border border-rider-border rounded-xl text-rider-text
+                             placeholder-rider-muted focus:border-rider-danger transition-colors resize-none"
+                      placeholder="What happened? Location details? Injuries?"></textarea>
+        </div>
+        
+        {% if current_user.group %}
         <button type="submit" id="alert-btn"
                 class="btn-rider w-full py-5 bg-rider-danger text-white font-bold text-xl rounded-xl
-                       hover:bg-rider-danger/90 transition-all shadow-lg shadow-rider-danger/30
-                       disabled:opacity-50 disabled:cursor-not-allowed animate-pulse-danger">
-            🚨 SEND ALERT NOW
+                       hover:bg-rider-danger/90 transition-all shadow-lg shadow-rider-danger/30 animate-pulse-danger">
+            🚨 ALERT GROUP NOW
         </button>
-        
         <p class="text-center text-rider-muted text-sm">
-            Your group members will see your location and can call your emergency contacts.
+            Notifies <strong class="text-rider-text">{{ current_user.group.name }}</strong> members
         </p>
+        {% else %}
+        <div class="p-4 bg-rider-surface border border-rider-border rounded-xl text-center">
+            <p class="text-rider-muted mb-3">You're not in a group yet</p>
+            <a href="{{ url_for('create_group') }}" class="block w-full py-3 bg-rider-accent text-white font-bold rounded-xl text-center">Create or Join Group</a>
+            <p class="text-xs text-rider-muted mt-2">Create a group and share the invite link with friends</p>
+        </div>
+        {% endif %}
     </form>
+    
+    <!-- Community Alert Option -->
+    {% if current_user.solo_mode_enabled %}
+    <div class="mt-4 p-4 bg-rider-card border border-rider-border rounded-xl">
+        <p class="text-sm text-rider-muted mb-3">Solo mode enabled - alert nearby riders too?</p>
+        <label class="flex items-center gap-3">
+            <input type="checkbox" name="alert_community" id="alert_community" 
+                   class="w-5 h-5 rounded border-rider-border text-rider-accent focus:ring-rider-accent">
+            <span class="text-rider-text">Also alert riders within {{ current_user.public_location_radius }} miles</span>
+        </label>
+    </div>
+    {% endif %}
     
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-    let locationAcquired = false;
+var selectedAlertType = 'self';
+var selectedCount = 1;
+var selectedCondition = 'unknown';
+var selectedMemberId = null;
+
+function selectAlertType(type) {
+    selectedAlertType = type;
+    document.getElementById('alert_type').value = type;
     
-    function updateLocationStatus(success, text, coords = null) {
-        const spinner = document.getElementById('location-spinner');
-        const locationText = document.getElementById('location-text');
-        const locationCoords = document.getElementById('location-coords');
-        
-        if (success) {
-            spinner.innerHTML = `
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-            `;
-            spinner.classList.remove('animate-spin');
-            spinner.classList.add('text-rider-success');
-            spinner.classList.remove('text-rider-muted');
-            locationText.textContent = text;
-            locationText.classList.add('text-rider-success');
-            if (coords) {
-                locationCoords.textContent = `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;
-            }
-        } else {
-            spinner.innerHTML = `
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-            `;
-            spinner.classList.remove('animate-spin');
-            spinner.classList.add('text-rider-warning');
-            spinner.classList.remove('text-rider-muted');
-            locationText.textContent = text;
-        }
-    }
+    var selfBtn = document.getElementById('type-self');
+    var otherBtn = document.getElementById('type-other');
+    var otherInfo = document.getElementById('other-rider-info');
     
-    // Get location
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-            position => {
-                const lat = position.coords.latitude;
-                const lng = position.coords.longitude;
-                
-                document.getElementById('lat').value = lat;
-                document.getElementById('lng').value = lng;
-                
-                locationAcquired = true;
-                updateLocationStatus(true, 'Location acquired', { lat, lng });
-            },
-            error => {
-                console.error('Location error:', error);
-                updateLocationStatus(false, 'Location unavailable - alert will still be sent');
-            },
-            {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: 0
-            }
-        );
+    if (type === 'self') {
+        selfBtn.classList.remove('border-rider-border');
+        selfBtn.classList.add('border-rider-danger');
+        otherBtn.classList.remove('border-rider-danger');
+        otherBtn.classList.add('border-rider-border');
+        otherInfo.classList.add('hidden');
     } else {
-        updateLocationStatus(false, 'GPS not supported');
+        otherBtn.classList.remove('border-rider-border');
+        otherBtn.classList.add('border-rider-danger');
+        selfBtn.classList.remove('border-rider-danger');
+        selfBtn.classList.add('border-rider-border');
+        otherInfo.classList.remove('hidden');
+        loadGroupMembers();
     }
+}
+
+function loadGroupMembers() {
+    var container = document.getElementById('group-members-list');
+    if (!container) return;
     
-    // Confirm before sending
-    document.getElementById('alert-form').addEventListener('submit', function(e) {
-        if (!confirm('Are you sure you want to send a RIDER DOWN alert to your group?')) {
-            e.preventDefault();
+    container.innerHTML = '<p class="text-sm text-rider-muted">Loading group members...</p>';
+    
+    fetch('/api/group-members')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (!data.members || data.members.length === 0) {
+                container.innerHTML = '<p class="text-sm text-rider-muted">No group members found</p>';
+                return;
+            }
+            
+            var html = '<button type="button" onclick="selectMember(null)" class="member-btn w-full flex items-center gap-3 p-2 bg-rider-surface border border-rider-accent rounded-xl text-left">' +
+                '<span class="text-lg">❓</span><span class="text-rider-text text-sm">Unknown rider / Not in group</span></button>';
+            
+            data.members.forEach(function(m) {
+                html += '<button type="button" onclick="selectMember(' + m.id + ')" class="member-btn w-full flex items-center gap-3 p-2 bg-rider-surface border border-rider-border rounded-xl text-left mt-2">' +
+                    '<div class="w-8 h-8 bg-rider-accent rounded-full flex items-center justify-center text-white font-bold text-sm">' + 
+                    (m.name || 'U').charAt(0).toUpperCase() + '</div>' +
+                    '<div><p class="text-rider-text text-sm">' + escapeHtml(m.name) + '</p>' +
+                    '<p class="text-xs text-rider-muted">' + escapeHtml(m.bike || 'No bike info') + '</p></div></button>';
+            });
+            
+            container.innerHTML = html;
+        })
+        .catch(function() {
+            container.innerHTML = '<p class="text-sm text-rider-muted">Error loading members</p>';
+        });
+}
+
+function selectMember(memberId) {
+    selectedMemberId = memberId;
+    document.getElementById('affected_user_id').value = memberId || '';
+    
+    var btns = document.querySelectorAll('.member-btn');
+    btns.forEach(function(btn) {
+        btn.classList.remove('border-rider-accent');
+        btn.classList.add('border-rider-border');
+    });
+    
+    // Find and highlight selected button
+    if (memberId === null) {
+        btns[0].classList.remove('border-rider-border');
+        btns[0].classList.add('border-rider-accent');
+    } else {
+        btns.forEach(function(btn) {
+            if (btn.onclick.toString().includes('selectMember(' + memberId + ')')) {
+                btn.classList.remove('border-rider-border');
+                btn.classList.add('border-rider-accent');
+            }
+        });
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function selectCount(count) {
+    selectedCount = count;
+    document.getElementById('rider_count').value = count;
+    
+    var btns = document.querySelectorAll('.rider-count-btn');
+    btns.forEach(function(btn, i) {
+        var val = [1, 2, 3, 0][i];
+        if (val === count) {
+            btn.classList.remove('border-rider-border');
+            btn.classList.add('border-rider-accent');
+        } else {
+            btn.classList.remove('border-rider-accent');
+            btn.classList.add('border-rider-border');
         }
     });
+}
+
+function selectCondition(cond) {
+    selectedCondition = cond;
+    document.getElementById('condition').value = cond;
+    
+    var btns = document.querySelectorAll('.condition-btn');
+    btns.forEach(function(btn) {
+        if (btn.textContent.toLowerCase().includes(cond.substring(0, 4))) {
+            btn.classList.remove('border-rider-border');
+            btn.classList.add('border-rider-accent');
+        } else {
+            btn.classList.remove('border-rider-accent');
+            btn.classList.add('border-rider-border');
+        }
+    });
+}
+
+// Get location
+if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+        function(pos) {
+            document.getElementById('lat').value = pos.coords.latitude;
+            document.getElementById('lng').value = pos.coords.longitude;
+            document.getElementById('location-coords').textContent = 
+                pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5);
+            document.getElementById('location-status').textContent = '✓ Location acquired';
+            document.getElementById('location-status').className = 'text-xs text-rider-success';
+        },
+        function(err) {
+            document.getElementById('location-status').textContent = '⚠️ Location unavailable';
+            document.getElementById('location-status').className = 'text-xs text-rider-warning';
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
+}
+
+// Confirm before sending
+document.getElementById('alert-form').addEventListener('submit', function(e) {
+    var msg = selectedAlertType === 'self' 
+        ? 'Send RIDER DOWN alert for yourself?' 
+        : 'Send alert about another rider down?';
+    if (!confirm(msg)) {
+        e.preventDefault();
+    }
+});
+
+// ==================== EMERGENCY CALL CONFIRMATION ====================
+var emergencyNumber = '';
+var holdTimer = null;
+var holdProgress = 0;
+var holdInterval = null;
+
+function confirmEmergencyCall(number) {
+    emergencyNumber = number;
+    document.getElementById('emergency-number-display').textContent = number;
+    document.getElementById('emergency-call-modal').classList.remove('hidden');
+    document.getElementById('emergency-call-modal').classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    
+    // Setup hold-to-call on the confirm button
+    setupHoldToCall();
+}
+
+function closeEmergencyModal() {
+    document.getElementById('emergency-call-modal').classList.add('hidden');
+    document.getElementById('emergency-call-modal').classList.remove('flex');
+    document.body.style.overflow = '';
+    resetHoldButton();
+}
+
+function setupHoldToCall() {
+    var btn = document.getElementById('confirm-call-btn');
+    
+    // Touch events for mobile
+    btn.addEventListener('touchstart', startHold, {passive: true});
+    btn.addEventListener('touchend', endHold);
+    btn.addEventListener('touchcancel', endHold);
+    
+    // Mouse events for desktop
+    btn.addEventListener('mousedown', startHold);
+    btn.addEventListener('mouseup', endHold);
+    btn.addEventListener('mouseleave', endHold);
+}
+
+function startHold(e) {
+    holdProgress = 0;
+    var btn = document.getElementById('confirm-call-btn');
+    btn.innerHTML = '<span class="font-mono">HOLD: 0%</span>';
+    btn.style.background = 'linear-gradient(to right, #22c55e 0%, #dc2626 0%)';
+    
+    holdInterval = setInterval(function() {
+        holdProgress += 5;
+        btn.innerHTML = '<span class="font-mono">HOLD: ' + holdProgress + '%</span>';
+        btn.style.background = 'linear-gradient(to right, #22c55e ' + holdProgress + '%, #dc2626 ' + holdProgress + '%)';
+        
+        if (holdProgress >= 100) {
+            clearInterval(holdInterval);
+            makeEmergencyCall();
+        }
+    }, 100); // 2 seconds total (20 intervals * 100ms)
+}
+
+function endHold() {
+    if (holdInterval) {
+        clearInterval(holdInterval);
+        holdInterval = null;
+    }
+    if (holdProgress < 100) {
+        resetHoldButton();
+    }
+}
+
+function resetHoldButton() {
+    holdProgress = 0;
+    var btn = document.getElementById('confirm-call-btn');
+    if (btn) {
+        btn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg> YES, CALL NOW';
+        btn.style.background = '';
+    }
+}
+
+function makeEmergencyCall() {
+    closeEmergencyModal();
+    window.location.href = 'tel:' + emergencyNumber;
+}
 </script>
 {% endblock %}

@@ -63,10 +63,48 @@
         {% endif %}
     </div>
     
+    {# ========== HEALTH INFO - Only show if viewer has permission ========== #}
+    {% if can_view_health %}
+    
+    <!-- Critical Info - Allergies -->
+    {% if rider.allergies_medications or rider.allergies_food or rider.allergies_environmental %}
+    <div class="bg-rider-danger/20 border-2 border-rider-danger rounded-xl p-5 mb-6 danger-stripes">
+        <h3 class="font-display text-xl text-rider-danger mb-4 tracking-wide flex items-center gap-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+            ⚠️ ALLERGIES
+        </h3>
+        
+        <div class="space-y-3">
+            {% if rider.allergies_medications %}
+            <div class="bg-rider-bg/50 rounded-lg p-3">
+                <p class="text-rider-danger text-sm font-bold mb-1">💊 DRUG ALLERGIES</p>
+                <p class="text-rider-text font-medium">{{ rider.allergies_medications }}</p>
+            </div>
+            {% endif %}
+            
+            {% if rider.allergies_food %}
+            <div class="bg-rider-bg/50 rounded-lg p-3">
+                <p class="text-rider-danger text-sm font-bold mb-1">🍽️ FOOD ALLERGIES</p>
+                <p class="text-rider-text font-medium">{{ rider.allergies_food }}</p>
+            </div>
+            {% endif %}
+            
+            {% if rider.allergies_environmental %}
+            <div class="bg-rider-bg/50 rounded-lg p-3">
+                <p class="text-rider-danger text-sm font-bold mb-1">🌿 ENVIRONMENTAL ALLERGIES</p>
+                <p class="text-rider-text font-medium">{{ rider.allergies_environmental }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    
     <!-- Medical Info Card -->
-    {% if rider.blood_type or rider.medical_notes %}
-    <div class="bg-rider-danger/10 border border-rider-danger/30 rounded-xl p-5 mb-6">
-        <h3 class="font-display text-lg text-rider-danger mb-3 tracking-wide flex items-center gap-2">
+    <div class="bg-rider-card border border-rider-border rounded-xl p-5 mb-6">
+        <h3 class="font-display text-lg text-rider-accent mb-4 tracking-wide flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
                       d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
@@ -74,66 +112,206 @@
             MEDICAL INFO
         </h3>
         
-        {% if rider.blood_type %}
-        <div class="flex items-center justify-between py-2">
-            <span class="text-rider-muted">Blood Type</span>
-            <span class="font-bold text-rider-danger text-lg">{{ rider.blood_type }}</span>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            {% if rider.blood_type %}
+            <div class="bg-rider-danger/10 border border-rider-danger/30 rounded-lg p-3 text-center">
+                <p class="text-rider-muted text-xs mb-1">Blood Type</p>
+                <p class="font-bold text-rider-danger text-2xl">{{ rider.blood_type }}</p>
+            </div>
+            {% endif %}
+            
+            {% if rider.date_of_birth %}
+            <div class="bg-rider-surface rounded-lg p-3 text-center">
+                <p class="text-rider-muted text-xs mb-1">Date of Birth</p>
+                <p class="font-semibold text-rider-text">{{ rider.date_of_birth.strftime('%b %d, %Y') }}</p>
+            </div>
+            {% endif %}
+            
+            {% if rider.height %}
+            <div class="bg-rider-surface rounded-lg p-3 text-center">
+                <p class="text-rider-muted text-xs mb-1">Height</p>
+                <p class="font-semibold text-rider-text">{{ rider.height }}</p>
+            </div>
+            {% endif %}
+            
+            {% if rider.weight %}
+            <div class="bg-rider-surface rounded-lg p-3 text-center">
+                <p class="text-rider-muted text-xs mb-1">Weight</p>
+                <p class="font-semibold text-rider-text">{{ rider.weight }}</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if rider.medical_conditions %}
+        <div class="py-3 border-t border-rider-border">
+            <p class="text-rider-warning text-sm font-bold mb-2">📋 MEDICAL CONDITIONS</p>
+            <p class="text-rider-text">{{ rider.medical_conditions }}</p>
+        </div>
+        {% endif %}
+        
+        {% if rider.current_medications %}
+        <div class="py-3 border-t border-rider-border">
+            <p class="text-rider-accent text-sm font-bold mb-2">💊 CURRENT MEDICATIONS</p>
+            <p class="text-rider-text">{{ rider.current_medications }}</p>
         </div>
         {% endif %}
         
         {% if rider.medical_notes %}
-        <div class="pt-2 border-t border-rider-danger/20 mt-2">
-            <span class="text-rider-muted text-sm block mb-1">Notes</span>
+        <div class="py-3 border-t border-rider-border">
+            <p class="text-rider-muted text-sm font-bold mb-2">📝 ADDITIONAL NOTES</p>
             <p class="text-rider-text">{{ rider.medical_notes }}</p>
         </div>
         {% endif %}
+        
+        <!-- Medical Directives -->
+        <div class="flex gap-3 pt-3 border-t border-rider-border">
+            {% if rider.organ_donor %}
+            <span class="px-3 py-1.5 bg-rider-success/20 text-rider-success text-sm font-medium rounded-lg flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                Organ Donor
+            </span>
+            {% endif %}
+            
+            {% if rider.dnr_status %}
+            <span class="px-3 py-1.5 bg-rider-danger/20 text-rider-danger text-sm font-bold rounded-lg">
+                DNR
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% else %}
+    <!-- Health Info Hidden Message -->
+    <div class="bg-rider-surface border border-rider-border rounded-xl p-6 mb-6">
+        <div class="text-center">
+            <div class="w-12 h-12 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+            </div>
+            <h3 class="font-semibold text-rider-text mb-2">Health Information Private</h3>
+            <p class="text-sm text-rider-muted">{{ rider.name }} has restricted access to their health information.</p>
+        </div>
     </div>
     {% endif %}
     
+    {# ========== EMERGENCY CONTACTS - Only show if viewer has permission ========== #}
+    {% if can_view_contacts %}
+    
     <!-- Emergency Contacts -->
-    <div class="mb-6">
-        <h3 class="font-display text-xl text-rider-text mb-3 tracking-wide">EMERGENCY CONTACTS</h3>
+    {% if contacts %}
+    <div class="bg-rider-card border border-rider-border rounded-xl p-5 mb-6">
+        <h3 class="font-display text-lg text-rider-warning mb-4 tracking-wide flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            EMERGENCY CONTACTS
+        </h3>
         
-        {% if contacts %}
         <div class="space-y-3">
             {% for contact in contacts %}
-            <div class="bg-rider-card border border-rider-border rounded-xl p-4 
-                        {% if contact.is_primary %}border-l-4 border-l-rider-danger{% endif %}">
-                <div class="flex items-center gap-4">
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2">
-                            <h4 class="font-semibold text-rider-text">{{ contact.name }}</h4>
-                            {% if contact.is_primary %}
-                            <span class="px-2 py-0.5 bg-rider-danger/20 text-rider-danger text-xs rounded-full">Primary</span>
-                            {% endif %}
-                        </div>
-                        {% if contact.relationship %}
-                        <p class="text-sm text-rider-muted">{{ contact.relationship }}</p>
-                        {% endif %}
-                        <a href="tel:{{ contact.phone }}" class="text-rider-accent font-medium">
-                            {{ contact.phone }}
-                        </a>
-                    </div>
-                    
-                    <!-- Call Button -->
-                    <a href="tel:{{ contact.phone }}" 
-                       class="w-14 h-14 bg-rider-success rounded-xl flex items-center justify-center flex-shrink-0
-                              active:scale-95 transition-transform shadow-lg shadow-rider-success/20">
-                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
-                        </svg>
-                    </a>
+            <div class="flex items-center gap-4 p-3 bg-rider-surface rounded-lg">
+                <div class="w-10 h-10 bg-rider-card border border-rider-border rounded-full flex items-center justify-center">
+                    <span class="font-display text-lg text-rider-accent">{{ contact.name[0]|upper }}</span>
                 </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2">
+                        <p class="font-semibold text-rider-text">{{ contact.name }}</p>
+                        {% if contact.is_primary %}
+                        <span class="px-2 py-0.5 bg-rider-warning/20 text-rider-warning text-xs rounded-full">Primary</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-sm text-rider-muted">{{ contact.relationship or 'Contact' }}</p>
+                </div>
+                <a href="tel:{{ contact.phone }}" 
+                   class="w-10 h-10 bg-rider-success rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                    </svg>
+                </a>
             </div>
             {% endfor %}
         </div>
-        {% else %}
-        <div class="bg-rider-card border border-rider-border rounded-xl p-6 text-center">
-            <p class="text-rider-muted">No emergency contacts added yet.</p>
-        </div>
-        {% endif %}
     </div>
+    {% endif %}
+    
+    {% else %}
+    <!-- Emergency Contacts Hidden Message -->
+    <div class="bg-rider-surface border border-rider-border rounded-xl p-6 mb-6">
+        <div class="text-center">
+            <div class="w-12 h-12 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+            </div>
+            <h3 class="font-semibold text-rider-text mb-2">Emergency Contacts Private</h3>
+            <p class="text-sm text-rider-muted">{{ rider.name }} has restricted access to their emergency contacts.</p>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Insurance Info -->
+    {% if can_view_health and (rider.insurance_provider or rider.primary_physician) %}
+    <div class="bg-rider-card border border-rider-border rounded-xl p-5 mb-6">
+        <h3 class="font-display text-lg text-rider-muted mb-4 tracking-wide flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            INSURANCE & PROVIDER
+        </h3>
+        
+        <div class="space-y-3">
+            {% if rider.insurance_provider %}
+            <div class="flex items-center justify-between py-2 border-b border-rider-border">
+                <span class="text-rider-muted">Insurance Provider</span>
+                <span class="text-rider-text font-medium">{{ rider.insurance_provider }}</span>
+            </div>
+            {% endif %}
+            
+            {% if rider.insurance_policy %}
+            <div class="flex items-center justify-between py-2 border-b border-rider-border">
+                <span class="text-rider-muted">Policy Number</span>
+                <span class="text-rider-text font-medium">{{ rider.insurance_policy }}</span>
+            </div>
+            {% endif %}
+            
+            {% if rider.primary_physician %}
+            <div class="flex items-center justify-between py-2 border-b border-rider-border">
+                <span class="text-rider-muted">Primary Physician</span>
+                <span class="text-rider-text font-medium">{{ rider.primary_physician }}</span>
+            </div>
+            {% endif %}
+            
+            {% if rider.physician_phone %}
+            <div class="flex items-center justify-between py-2">
+                <span class="text-rider-muted">Physician Phone</span>
+                <a href="tel:{{ rider.physician_phone }}" class="text-rider-accent font-medium">{{ rider.physician_phone }}</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
     
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<style>
+    .danger-stripes {
+        background: repeating-linear-gradient(
+            -45deg,
+            transparent,
+            transparent 10px,
+            rgba(255, 34, 34, 0.05) 10px,
+            rgba(255, 34, 34, 0.05) 20px
+        );
+    }
+</style>
 {% endblock %}

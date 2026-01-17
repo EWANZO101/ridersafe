@@ -48,9 +48,65 @@
             <div>
                 <label for="password" class="block text-sm font-medium text-rider-muted mb-2">Password *</label>
                 <input type="password" id="password" name="password" required minlength="6"
+                       autocomplete="new-password"
                        class="w-full px-4 py-3 bg-rider-card border border-rider-border rounded-xl text-rider-text
                               placeholder-rider-muted focus:border-rider-accent transition-colors"
                        placeholder="At least 6 characters">
+            </div>
+            
+            <!-- Device Type Selection -->
+            <div>
+                <label class="block text-sm font-medium text-rider-muted mb-2">What device are you using?</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="device-option">
+                        <input type="radio" name="device_type" value="iphone" class="sr-only peer">
+                        <div class="py-3 bg-rider-surface border border-rider-border rounded-xl text-center cursor-pointer
+                                    peer-checked:border-rider-accent peer-checked:bg-rider-accent/10 transition-colors">
+                            <span class="text-2xl">📱</span>
+                            <p class="text-xs text-rider-muted mt-1">iPhone</p>
+                        </div>
+                    </label>
+                    <label class="device-option">
+                        <input type="radio" name="device_type" value="android" class="sr-only peer">
+                        <div class="py-3 bg-rider-surface border border-rider-border rounded-xl text-center cursor-pointer
+                                    peer-checked:border-rider-accent peer-checked:bg-rider-accent/10 transition-colors">
+                            <span class="text-2xl">🤖</span>
+                            <p class="text-xs text-rider-muted mt-1">Android</p>
+                        </div>
+                    </label>
+                    <label class="device-option">
+                        <input type="radio" name="device_type" value="ipad" class="sr-only peer">
+                        <div class="py-3 bg-rider-surface border border-rider-border rounded-xl text-center cursor-pointer
+                                    peer-checked:border-rider-accent peer-checked:bg-rider-accent/10 transition-colors">
+                            <span class="text-2xl">📟</span>
+                            <p class="text-xs text-rider-muted mt-1">iPad</p>
+                        </div>
+                    </label>
+                    <label class="device-option">
+                        <input type="radio" name="device_type" value="tablet" class="sr-only peer">
+                        <div class="py-3 bg-rider-surface border border-rider-border rounded-xl text-center cursor-pointer
+                                    peer-checked:border-rider-accent peer-checked:bg-rider-accent/10 transition-colors">
+                            <span class="text-2xl">📱</span>
+                            <p class="text-xs text-rider-muted mt-1">Tablet</p>
+                        </div>
+                    </label>
+                    <label class="device-option">
+                        <input type="radio" name="device_type" value="pc" class="sr-only peer">
+                        <div class="py-3 bg-rider-surface border border-rider-border rounded-xl text-center cursor-pointer
+                                    peer-checked:border-rider-accent peer-checked:bg-rider-accent/10 transition-colors">
+                            <span class="text-2xl">💻</span>
+                            <p class="text-xs text-rider-muted mt-1">PC</p>
+                        </div>
+                    </label>
+                    <label class="device-option">
+                        <input type="radio" name="device_type" value="mac" class="sr-only peer">
+                        <div class="py-3 bg-rider-surface border border-rider-border rounded-xl text-center cursor-pointer
+                                    peer-checked:border-rider-accent peer-checked:bg-rider-accent/10 transition-colors">
+                            <span class="text-2xl">🖥️</span>
+                            <p class="text-xs text-rider-muted mt-1">Mac</p>
+                        </div>
+                    </label>
+                </div>
             </div>
             
             <button type="submit" 

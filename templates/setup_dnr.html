@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}DNR Status Setup - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="min-h-screen px-4 py-8">
+    <div class="max-w-lg mx-auto">
+        
+        <!-- Back Button -->
+        <a href="{{ url_for('profile') }}" class="inline-flex items-center gap-2 text-rider-muted hover:text-rider-text mb-6">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            Back to Profile
+        </a>
+        
+        <!-- Progress Steps -->
+        <div class="flex items-center justify-center gap-2 mb-8">
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
+                            {% if step >= 1 %}bg-rider-danger text-white{% else %}bg-rider-surface text-rider-muted{% endif %}">
+                    1
+                </div>
+                <div class="w-12 h-1 {% if step > 1 %}bg-rider-danger{% else %}bg-rider-surface{% endif %}"></div>
+            </div>
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
+                            {% if step >= 2 %}bg-rider-danger text-white{% else %}bg-rider-surface text-rider-muted{% endif %}">
+                    2
+                </div>
+                <div class="w-12 h-1 {% if step > 2 %}bg-rider-danger{% else %}bg-rider-surface{% endif %}"></div>
+            </div>
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
+                        {% if step >= 3 %}bg-rider-danger text-white{% else %}bg-rider-surface text-rider-muted{% endif %}">
+                3
+            </div>
+        </div>
+        
+        {% if step == 1 %}
+        <!-- STEP 1: Legal Disclaimer -->
+        <div class="bg-rider-card border-2 border-rider-danger rounded-xl overflow-hidden">
+            <div class="bg-rider-danger p-4">
+                <h1 class="font-display text-2xl text-white tracking-wide flex items-center gap-3">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    DNR STATUS
+                </h1>
+                <p class="text-white/80 text-sm mt-1">Do Not Resuscitate Order</p>
+            </div>
+            
+            <div class="p-5">
+                <div class="bg-rider-danger/10 border border-rider-danger/30 rounded-xl p-4 mb-6">
+                    <h2 class="font-bold text-rider-danger mb-2">⚠️ IMPORTANT LEGAL NOTICE</h2>
+                    <p class="text-rider-text text-sm leading-relaxed">
+                        A Do Not Resuscitate (DNR) order is a <strong>legally binding medical directive</strong> that must be 
+                        established through proper medical and legal channels in your country.
+                    </p>
+                </div>
+                
+                <div class="space-y-4 mb-6">
+                    <div class="flex items-start gap-3">
+                        <div class="w-6 h-6 bg-rider-danger/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <span class="text-rider-danger font-bold text-xs">1</span>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-rider-text">RiderSafe is NOT a legal document</p>
+                            <p class="text-sm text-rider-muted">This app only stores a reference to your DNR status. It does not constitute legal documentation.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3">
+                        <div class="w-6 h-6 bg-rider-danger/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <span class="text-rider-danger font-bold text-xs">2</span>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-rider-text">You MUST have official documentation</p>
+                            <p class="text-sm text-rider-muted">
+                                <strong>UK:</strong> Registered with NHS, DNACPR form signed by doctor<br>
+                                <strong>US:</strong> State-specific form, POLST/MOLST<br>
+                                <strong>Other:</strong> Official documentation per your country's requirements
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3">
+                        <div class="w-6 h-6 bg-rider-danger/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <span class="text-rider-danger font-bold text-xs">3</span>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-rider-text">First responders follow official records</p>
+                            <p class="text-sm text-rider-muted">Emergency services will verify your DNR status through official medical records, not this app.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3">
+                        <div class="w-6 h-6 bg-rider-danger/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <span class="text-rider-danger font-bold text-xs">4</span>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-rider-text">RiderSafe accepts no liability</p>
+                            <p class="text-sm text-rider-muted">We are not responsible for any medical decisions made based on the DNR status displayed in this app.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <form action="{{ url_for('setup_dnr_step2') }}" method="POST">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-rider-muted mb-2">Select your country</label>
+                        <select name="country" required
+                                class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text">
+                            <option value="">-- Select Country --</option>
+                            <option value="United Kingdom">🇬🇧 United Kingdom (NHS)</option>
+                            <option value="United States">🇺🇸 United States</option>
+                            <option value="Canada">🇨🇦 Canada</option>
+                            <option value="Australia">🇦🇺 Australia</option>
+                            <option value="Germany">🇩🇪 Germany</option>
+                            <option value="France">🇫🇷 France</option>
+                            <option value="Ireland">🇮🇪 Ireland</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <label class="flex items-start gap-3 p-4 bg-rider-surface rounded-xl cursor-pointer mb-4">
+                        <input type="checkbox" name="acknowledged" required
+                               class="w-5 h-5 mt-0.5 bg-rider-card border-rider-border rounded text-rider-danger">
+                        <span class="text-sm text-rider-text">
+                            I understand that RiderSafe is <strong>NOT a legal DNR document</strong> and that I must have 
+                            official documentation registered with my healthcare provider. I acknowledge that RiderSafe 
+                            accepts no responsibility for medical decisions.
+                        </span>
+                    </label>
+                    
+                    <button type="submit" 
+                            class="w-full py-4 bg-rider-danger text-white font-bold rounded-xl">
+                        Continue to Step 2
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        {% elif step == 2 %}
+        <!-- STEP 2: Confirm Official Documentation -->
+        <div class="bg-rider-card border border-rider-border rounded-xl overflow-hidden">
+            <div class="bg-rider-warning/20 border-b border-rider-warning/30 p-4">
+                <h1 class="font-display text-xl text-rider-warning tracking-wide">
+                    VERIFY DOCUMENTATION
+                </h1>
+                <p class="text-rider-muted text-sm mt-1">Step 2 of 3</p>
+            </div>
+            
+            <div class="p-5">
+                <p class="text-rider-text mb-4">
+                    You selected: <strong>{{ country }}</strong>
+                </p>
+                
+                {% if country == 'United Kingdom' %}
+                <div class="bg-rider-surface rounded-xl p-4 mb-6">
+                    <h3 class="font-bold text-rider-text mb-2">🇬🇧 UK Requirements</h3>
+                    <ul class="text-sm text-rider-muted space-y-2">
+                        <li>• DNACPR (Do Not Attempt Cardiopulmonary Resuscitation) form signed by a doctor</li>
+                        <li>• Registered on your NHS Summary Care Record</li>
+                        <li>• Copy held by your GP surgery</li>
+                        <li>• Ideally, wear a DNR bracelet or carry your form</li>
+                    </ul>
+                </div>
+                {% elif country == 'United States' %}
+                <div class="bg-rider-surface rounded-xl p-4 mb-6">
+                    <h3 class="font-bold text-rider-text mb-2">🇺🇸 US Requirements</h3>
+                    <ul class="text-sm text-rider-muted space-y-2">
+                        <li>• State-specific DNR form (requirements vary by state)</li>
+                        <li>• POLST/MOLST form if available in your state</li>
+                        <li>• Signed by physician and properly witnessed</li>
+                        <li>• Some states require bright-colored form or bracelet</li>
+                    </ul>
+                </div>
+                {% else %}
+                <div class="bg-rider-surface rounded-xl p-4 mb-6">
+                    <h3 class="font-bold text-rider-text mb-2">Documentation Required</h3>
+                    <ul class="text-sm text-rider-muted space-y-2">
+                        <li>• Official DNR/advance directive document</li>
+                        <li>• Signed by appropriate medical professional</li>
+                        <li>• Registered with your healthcare provider</li>
+                        <li>• Compliant with your country's legal requirements</li>
+                    </ul>
+                </div>
+                {% endif %}
+                
+                <div class="bg-rider-danger/10 border border-rider-danger/30 rounded-xl p-4 mb-6">
+                    <p class="text-rider-danger text-sm font-semibold">
+                        ⚠️ Do NOT enable DNR status in this app unless you have completed ALL legal requirements 
+                        for a valid DNR order in your jurisdiction.
+                    </p>
+                </div>
+                
+                <form action="{{ url_for('setup_dnr_step3') }}" method="POST">
+                    <label class="flex items-start gap-3 p-4 bg-rider-surface rounded-xl cursor-pointer mb-4">
+                        <input type="checkbox" name="has_documentation" required
+                               class="w-5 h-5 mt-0.5 bg-rider-card border-rider-border rounded text-rider-warning">
+                        <span class="text-sm text-rider-text">
+                            I confirm that I have <strong>valid, official DNR documentation</strong> that is:
+                            <br>• Signed by an appropriate medical professional
+                            <br>• Registered with my healthcare provider
+                            <br>• Compliant with {{ country }} legal requirements
+                        </span>
+                    </label>
+                    
+                    <div class="flex gap-3">
+                        <a href="{{ url_for('setup_dnr') }}" 
+                           class="flex-1 py-3 bg-rider-surface border border-rider-border text-rider-text font-medium rounded-xl text-center">
+                            Back
+                        </a>
+                        <button type="submit" 
+                                class="flex-1 py-3 bg-rider-warning text-white font-bold rounded-xl">
+                            Continue
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        {% elif step == 3 %}
+        <!-- STEP 3: Document Upload and Final Confirmation -->
+        <div class="bg-rider-card border border-rider-border rounded-xl overflow-hidden">
+            <div class="bg-rider-success/20 border-b border-rider-success/30 p-4">
+                <h1 class="font-display text-xl text-rider-success tracking-wide">
+                    FINAL CONFIRMATION
+                </h1>
+                <p class="text-rider-muted text-sm mt-1">Step 3 of 3</p>
+            </div>
+            
+            <div class="p-5">
+                <form action="{{ url_for('setup_dnr_complete') }}" method="POST" enctype="multipart/form-data">
+                    
+                    <!-- Document Upload (Optional but Recommended) -->
+                    <div class="mb-6">
+                        <h3 class="font-bold text-rider-text mb-2">📄 Upload DNR Document (Recommended)</h3>
+                        <p class="text-sm text-rider-muted mb-3">
+                            Upload a copy of your official DNR document. This helps first responders verify your wishes 
+                            but does NOT replace official documentation.
+                        </p>
+                        
+                        <div class="border-2 border-dashed border-rider-border rounded-xl p-6 text-center">
+                            <input type="file" name="dnr_document" id="dnr_document" accept=".pdf,.jpg,.jpeg,.png,.heic"
+                                   class="hidden" onchange="showFileName(this)">
+                            <label for="dnr_document" class="cursor-pointer">
+                                <div class="w-12 h-12 bg-rider-surface rounded-xl flex items-center justify-center mx-auto mb-3">
+                                    <svg class="w-6 h-6 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                </div>
+                                <p class="text-rider-text font-medium" id="file-label">Tap to upload document</p>
+                                <p class="text-xs text-rider-muted mt-1">PDF, JPG, PNG, HEIC (Max 10MB)</p>
+                            </label>
+                        </div>
+                        
+                        <p class="text-xs text-rider-muted mt-2">
+                            <strong>Optional:</strong> Your document is stored securely and only shown to group members during emergencies.
+                        </p>
+                    </div>
+                    
+                    <!-- Final Confirmation -->
+                    <div class="bg-rider-danger/10 border-2 border-rider-danger rounded-xl p-4 mb-6">
+                        <h3 class="font-bold text-rider-danger mb-3">⚠️ FINAL CONFIRMATION</h3>
+                        
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" name="final_confirm" required
+                                   class="w-5 h-5 mt-0.5 bg-rider-card border-rider-danger rounded text-rider-danger">
+                            <span class="text-sm text-rider-text">
+                                I solemnly confirm that:
+                                <br><br>
+                                <strong>1.</strong> I have a valid, legally binding DNR order in place<br>
+                                <strong>2.</strong> This is registered with my healthcare provider ({{ country }})<br>
+                                <strong>3.</strong> I understand RiderSafe is NOT a legal document<br>
+                                <strong>4.</strong> I accept full responsibility for this declaration<br>
+                                <strong>5.</strong> I will ensure my official documentation is always accessible
+                            </span>
+                        </label>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <a href="{{ url_for('setup_dnr_step2') }}" 
+                           class="flex-1 py-3 bg-rider-surface border border-rider-border text-rider-text font-medium rounded-xl text-center">
+                            Back
+                        </a>
+                        <button type="submit" 
+                                class="flex-1 py-3 bg-rider-danger text-white font-bold rounded-xl">
+                            Enable DNR Status
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function showFileName(input) {
+        const label = document.getElementById('file-label');
+        if (input.files && input.files[0]) {
+            label.textContent = input.files[0].name;
+            label.classList.add('text-rider-success');
+        }
+    }
+</script>
+{% endblock %}

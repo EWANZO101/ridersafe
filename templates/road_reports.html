@@ -1,0 +1,515 @@
+{% extends "base.html" %}
+
+{% block title %}Road Reports - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="min-h-screen">
+    
+    <!-- Header -->
+    <div class="bg-rider-card border-b border-rider-border px-4 py-4 sticky top-0 z-40">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div>
+                <h1 class="font-display text-xl text-rider-text tracking-wide">ROAD REPORTS</h1>
+                <p class="text-sm text-rider-muted">Help fellow riders stay safe</p>
+            </div>
+            <a href="{{ url_for('index') }}" class="p-2 bg-rider-surface rounded-lg">
+                <svg class="w-6 h-6 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+    
+    <div class="max-w-lg mx-auto px-4 py-6">
+        
+        <!-- Quick Report Buttons -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-rider-text mb-3">Quick Report</h2>
+            <div class="grid grid-cols-4 gap-3">
+                <button onclick="quickReport('police')" class="flex flex-col items-center p-4 bg-blue-500/20 border-2 border-blue-500 rounded-xl hover:bg-blue-500/30 transition-colors">
+                    <span class="text-3xl mb-1">🚔</span>
+                    <span class="text-xs text-blue-400 font-semibold">Police</span>
+                </button>
+                <button onclick="quickReport('crash')" class="flex flex-col items-center p-4 bg-rider-danger/20 border-2 border-rider-danger rounded-xl hover:bg-rider-danger/30 transition-colors">
+                    <span class="text-3xl mb-1">💥</span>
+                    <span class="text-xs text-rider-danger font-semibold">Crash</span>
+                </button>
+                <button onclick="quickReport('debris')" class="flex flex-col items-center p-4 bg-rider-warning/20 border-2 border-rider-warning rounded-xl hover:bg-rider-warning/30 transition-colors">
+                    <span class="text-3xl mb-1">⚠️</span>
+                    <span class="text-xs text-rider-warning font-semibold">Debris</span>
+                </button>
+                <button onclick="quickReport('hazard')" class="flex flex-col items-center p-4 bg-orange-500/20 border-2 border-orange-500 rounded-xl hover:bg-orange-500/30 transition-colors">
+                    <span class="text-3xl mb-1">🚧</span>
+                    <span class="text-xs text-orange-400 font-semibold">Hazard</span>
+                </button>
+            </div>
+            <div class="grid grid-cols-4 gap-3 mt-3">
+                <button onclick="quickReport('construction')" class="flex flex-col items-center p-4 bg-yellow-500/20 border-2 border-yellow-500 rounded-xl hover:bg-yellow-500/30 transition-colors">
+                    <span class="text-3xl mb-1">🏗️</span>
+                    <span class="text-xs text-yellow-400 font-semibold">Works</span>
+                </button>
+                <button onclick="quickReport('weather')" class="flex flex-col items-center p-4 bg-cyan-500/20 border-2 border-cyan-500 rounded-xl hover:bg-cyan-500/30 transition-colors">
+                    <span class="text-3xl mb-1">🌧️</span>
+                    <span class="text-xs text-cyan-400 font-semibold">Weather</span>
+                </button>
+                <button onclick="quickReport('animal')" class="flex flex-col items-center p-4 bg-green-500/20 border-2 border-green-500 rounded-xl hover:bg-green-500/30 transition-colors">
+                    <span class="text-3xl mb-1">🦌</span>
+                    <span class="text-xs text-green-400 font-semibold">Animal</span>
+                </button>
+                <button onclick="quickReport('other')" class="flex flex-col items-center p-4 bg-rider-surface border-2 border-rider-border rounded-xl hover:bg-rider-border transition-colors">
+                    <span class="text-3xl mb-1">📍</span>
+                    <span class="text-xs text-rider-muted font-semibold">Other</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Voice Report Button -->
+        <button onclick="startVoiceReport()" id="voice-btn"
+                class="w-full py-4 bg-rider-accent/20 border-2 border-rider-accent rounded-xl flex items-center justify-center gap-3 mb-6 hover:bg-rider-accent/30 transition-colors">
+            <svg class="w-6 h-6 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+            </svg>
+            <span class="font-semibold text-rider-accent">Voice Report (Siri / Google)</span>
+        </button>
+        
+        <!-- Radius Filter -->
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-rider-muted mb-2">Show reports within</label>
+            <select id="radius-select" onchange="loadReports()" 
+                    class="w-full px-4 py-3 bg-rider-card border border-rider-border rounded-xl text-rider-text">
+                <option value="5">5 miles</option>
+                <option value="10">10 miles</option>
+                <option value="15">15 miles</option>
+                <option value="20" selected>20 miles</option>
+                <option value="30">30 miles</option>
+                <option value="40">40 miles</option>
+                <option value="50">50 miles</option>
+                <option value="70">70 miles</option>
+                <option value="80">80 miles</option>
+                <option value="100">100 miles</option>
+            </select>
+        </div>
+        
+        <!-- Map -->
+        <div class="bg-rider-card border border-rider-border rounded-xl overflow-hidden mb-6">
+            <div id="reports-map" style="height: 300px; width: 100%;"></div>
+        </div>
+        
+        <!-- Reports List -->
+        <div id="reports-list" class="space-y-3">
+            <div class="text-center py-8 text-rider-muted">
+                <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                </svg>
+                <p>Getting your location...</p>
+            </div>
+        </div>
+        
+    </div>
+    
+    <!-- Report Modal -->
+    <div id="report-modal" class="fixed inset-0 bg-black/80 z-50 flex items-end justify-center hidden">
+        <div class="bg-rider-card w-full max-w-lg rounded-t-3xl p-6 animate-slide-up">
+            <div class="w-12 h-1 bg-rider-border rounded-full mx-auto mb-6"></div>
+            
+            <h2 class="font-display text-xl text-rider-text mb-4" id="modal-title">Report Hazard</h2>
+            
+            <form id="report-form" onsubmit="submitReport(event)">
+                <input type="hidden" id="report-type" name="type">
+                <input type="hidden" id="report-lat" name="lat">
+                <input type="hidden" id="report-lng" name="lng">
+                
+                <!-- Severity -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-rider-muted mb-2">Severity</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" onclick="setSeverity('low')" class="severity-btn py-2 bg-green-500/20 border border-green-500 rounded-lg text-green-400 text-sm">Low</button>
+                        <button type="button" onclick="setSeverity('medium')" class="severity-btn py-2 bg-yellow-500/20 border-2 border-yellow-500 rounded-lg text-yellow-400 text-sm font-bold">Medium</button>
+                        <button type="button" onclick="setSeverity('high')" class="severity-btn py-2 bg-orange-500/20 border border-orange-500 rounded-lg text-orange-400 text-sm">High</button>
+                        <button type="button" onclick="setSeverity('critical')" class="severity-btn py-2 bg-rider-danger/20 border border-rider-danger rounded-lg text-rider-danger text-sm">Critical</button>
+                    </div>
+                </div>
+                
+                <!-- Direction -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-rider-muted mb-2">Direction (optional)</label>
+                    <select id="report-direction" class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text">
+                        <option value="">-- Select --</option>
+                        <option value="northbound">Northbound</option>
+                        <option value="southbound">Southbound</option>
+                        <option value="eastbound">Eastbound</option>
+                        <option value="westbound">Westbound</option>
+                        <option value="both">Both directions</option>
+                    </select>
+                </div>
+                
+                <!-- Description -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-rider-muted mb-2">Details (optional)</label>
+                    <textarea id="report-description" rows="2" placeholder="e.g. On the roundabout, near the petrol station..."
+                              class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text resize-none"></textarea>
+                </div>
+                
+                <!-- Location display -->
+                <div class="p-3 bg-rider-surface rounded-lg mb-4">
+                    <p class="text-xs text-rider-muted">📍 Location</p>
+                    <p class="text-sm text-rider-text" id="report-location-display">Getting location...</p>
+                </div>
+                
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeReportModal()" 
+                            class="flex-1 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                            class="flex-1 py-3 bg-rider-accent text-white font-bold rounded-xl">
+                        Submit Report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    let map;
+    let userLat, userLng;
+    let reportMarkers = [];
+    let currentSeverity = 'medium';
+    
+    // Report type icons and colors
+    const reportIcons = {
+        'police': { emoji: '🚔', color: '#3B82F6' },
+        'crash': { emoji: '💥', color: '#EF4444' },
+        'debris': { emoji: '⚠️', color: '#F59E0B' },
+        'hazard': { emoji: '🚧', color: '#F97316' },
+        'construction': { emoji: '🏗️', color: '#EAB308' },
+        'weather': { emoji: '🌧️', color: '#06B6D4' },
+        'animal': { emoji: '🦌', color: '#22C55E' },
+        'other': { emoji: '📍', color: '#6B7280' }
+    };
+    
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', () => {
+        initMap();
+        getLocation();
+    });
+    
+    function initMap() {
+        map = L.map('reports-map').setView([51.5074, -0.1278], 10);  // Default to London
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+    }
+    
+    function getLocation() {
+        // Use the permission system from base.html
+        getLocationWithPermission(
+            // Success
+            position => {
+                userLat = position.coords.latitude;
+                userLng = position.coords.longitude;
+                
+                map.setView([userLat, userLng], 12);
+                
+                // Add user marker
+                L.marker([userLat, userLng], {
+                    icon: L.divIcon({
+                        className: 'user-marker',
+                        html: '<div class="w-4 h-4 bg-rider-accent rounded-full border-2 border-white shadow-lg"></div>',
+                        iconSize: [16, 16]
+                    })
+                }).addTo(map).bindPopup('You are here');
+                
+                loadReports();
+            },
+            // Error
+            error => {
+                console.error('Location error:', error);
+                document.getElementById('reports-list').innerHTML = `
+                    <div class="text-center py-8 text-rider-warning">
+                        <p>📍 Location access required to show nearby reports.</p>
+                        <button onclick="getLocation()" class="mt-3 px-4 py-2 bg-rider-accent text-white rounded-lg">
+                            Enable Location
+                        </button>
+                    </div>
+                `;
+            }
+        );
+    }
+    
+    async function loadReports() {
+        if (!userLat || !userLng) return;
+        
+        const radius = document.getElementById('radius-select').value;
+        
+        try {
+            const response = await fetch(`/api/reports?lat=${userLat}&lng=${userLng}&radius=${radius}`);
+            const data = await response.json();
+            
+            // Clear existing markers
+            reportMarkers.forEach(m => map.removeLayer(m));
+            reportMarkers = [];
+            
+            // Add markers and list items
+            const listHtml = data.reports.map(report => {
+                const icon = reportIcons[report.type] || reportIcons['other'];
+                
+                // Add marker
+                const marker = L.marker([report.lat, report.lng], {
+                    icon: L.divIcon({
+                        className: 'report-marker',
+                        html: `<div class="w-8 h-8 rounded-full flex items-center justify-center text-lg" style="background: ${icon.color}">${icon.emoji}</div>`,
+                        iconSize: [32, 32]
+                    })
+                }).addTo(map).bindPopup(`
+                    <strong>${icon.emoji} ${report.type.charAt(0).toUpperCase() + report.type.slice(1)}</strong><br>
+                    ${report.description || 'No details'}<br>
+                    <small>${report.minutes_ago} min ago • ${report.confirmations} confirmed</small>
+                `);
+                
+                reportMarkers.push(marker);
+                
+                // List item HTML
+                return `
+                    <div class="bg-rider-card border border-rider-border rounded-xl p-4 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background: ${icon.color}20; border: 2px solid ${icon.color}">
+                            ${icon.emoji}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <p class="font-semibold text-rider-text">${report.type.charAt(0).toUpperCase() + report.type.slice(1)}</p>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-rider-surface text-rider-muted">${report.minutes_ago}m ago</span>
+                            </div>
+                            <p class="text-sm text-rider-muted truncate">${report.description || report.road_name || 'No details'}</p>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <button onclick="confirmReport(${report.id}, true)" class="px-3 py-1 bg-rider-success/20 text-rider-success text-xs rounded-lg">👍 ${report.confirmations}</button>
+                            <button onclick="confirmReport(${report.id}, false)" class="px-3 py-1 bg-rider-surface text-rider-muted text-xs rounded-lg">Gone?</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('reports-list').innerHTML = listHtml || `
+                <div class="text-center py-8 text-rider-muted">
+                    <p>No reports in this area. Be the first to help!</p>
+                </div>
+            `;
+            
+        } catch (err) {
+            console.error('Load reports error:', err);
+        }
+    }
+    
+    function quickReport(type) {
+        if (!userLat || !userLng) {
+            alert('Location required. Please enable location access.');
+            return;
+        }
+        
+        document.getElementById('report-type').value = type;
+        document.getElementById('report-lat').value = userLat;
+        document.getElementById('report-lng').value = userLng;
+        document.getElementById('modal-title').textContent = `Report ${reportIcons[type]?.emoji || ''} ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+        document.getElementById('report-location-display').textContent = `${userLat.toFixed(5)}, ${userLng.toFixed(5)}`;
+        
+        document.getElementById('report-modal').classList.remove('hidden');
+    }
+    
+    function closeReportModal() {
+        document.getElementById('report-modal').classList.add('hidden');
+    }
+    
+    function setSeverity(level) {
+        currentSeverity = level;
+        document.querySelectorAll('.severity-btn').forEach(btn => {
+            btn.classList.remove('border-2', 'font-bold');
+            btn.classList.add('border');
+        });
+        event.target.classList.remove('border');
+        event.target.classList.add('border-2', 'font-bold');
+    }
+    
+    async function submitReport(e) {
+        e.preventDefault();
+        
+        const data = {
+            type: document.getElementById('report-type').value,
+            lat: parseFloat(document.getElementById('report-lat').value),
+            lng: parseFloat(document.getElementById('report-lng').value),
+            severity: currentSeverity,
+            direction: document.getElementById('report-direction').value,
+            description: document.getElementById('report-description').value
+        };
+        
+        try {
+            const response = await fetch('/api/reports', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                closeReportModal();
+                loadReports();
+                showToast('Report submitted! Thank you 🙏', 'success');
+            } else {
+                showToast(result.error || 'Failed to submit', 'error');
+            }
+        } catch (err) {
+            console.error('Submit error:', err);
+            showToast('Failed to submit report', 'error');
+        }
+    }
+    
+    async function confirmReport(reportId, stillThere) {
+        try {
+            const response = await fetch(`/api/reports/${reportId}/confirm`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ still_there: stillThere })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                loadReports();
+                showToast(stillThere ? 'Confirmed!' : 'Thanks for the update!', 'success');
+            }
+        } catch (err) {
+            console.error('Confirm error:', err);
+        }
+    }
+    
+    // Voice report using Web Speech API
+    function startVoiceReport() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            // Fallback: Use Siri Shortcuts deep link
+            const siriUrl = 'shortcuts://run-shortcut?name=RiderSafe%20Report';
+            window.location.href = siriUrl;
+            
+            setTimeout(() => {
+                showToast('Voice not supported. Use Siri Shortcuts instead.', 'info');
+            }, 1000);
+            return;
+        }
+        
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        
+        recognition.lang = 'en-GB';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        
+        const btn = document.getElementById('voice-btn');
+        btn.innerHTML = `
+            <svg class="w-6 h-6 text-rider-danger animate-pulse" fill="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/>
+            </svg>
+            <span class="font-semibold text-rider-danger">Listening...</span>
+        `;
+        
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript.toLowerCase();
+            console.log('Voice:', transcript);
+            
+            // Parse voice command
+            let type = 'other';
+            if (transcript.includes('police') || transcript.includes('cop')) type = 'police';
+            else if (transcript.includes('crash') || transcript.includes('accident')) type = 'crash';
+            else if (transcript.includes('debris') || transcript.includes('rubbish')) type = 'debris';
+            else if (transcript.includes('hazard') || transcript.includes('danger')) type = 'hazard';
+            else if (transcript.includes('construction') || transcript.includes('roadwork')) type = 'construction';
+            else if (transcript.includes('weather') || transcript.includes('rain') || transcript.includes('ice')) type = 'weather';
+            else if (transcript.includes('animal') || transcript.includes('deer')) type = 'animal';
+            
+            // Auto-submit voice report
+            submitVoiceReport(type, transcript);
+        };
+        
+        recognition.onerror = (event) => {
+            console.error('Speech error:', event.error);
+            resetVoiceBtn();
+            showToast('Voice recognition failed. Try again.', 'error');
+        };
+        
+        recognition.onend = () => {
+            resetVoiceBtn();
+        };
+        
+        recognition.start();
+    }
+    
+    function resetVoiceBtn() {
+        document.getElementById('voice-btn').innerHTML = `
+            <svg class="w-6 h-6 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+            </svg>
+            <span class="font-semibold text-rider-accent">Voice Report (Siri / Google)</span>
+        `;
+    }
+    
+    async function submitVoiceReport(type, description) {
+        if (!userLat || !userLng) {
+            showToast('Location required', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/reports', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type: type,
+                    lat: userLat,
+                    lng: userLng,
+                    description: description,
+                    via_voice: true
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                loadReports();
+                showToast(`${reportIcons[type]?.emoji || '📍'} ${type} reported!`, 'success');
+            }
+        } catch (err) {
+            console.error('Voice submit error:', err);
+        }
+    }
+    
+    function showToast(message, type = 'info') {
+        const colors = {
+            'success': 'bg-rider-success/20 border-rider-success text-rider-success',
+            'error': 'bg-rider-danger/20 border-rider-danger text-rider-danger',
+            'info': 'bg-rider-accent/20 border-rider-accent text-rider-accent'
+        };
+        
+        const toast = document.createElement('div');
+        toast.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl border ' + colors[type] + ' shadow-xl z-50 animate-slide-up';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+</script>
+
+<style>
+    .user-marker, .report-marker {
+        background: transparent;
+        border: none;
+    }
+</style>
+{% endblock %}

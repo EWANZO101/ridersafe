@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}{{ group.name }} Map - RiderSafe{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+#group-map { height: calc(100vh - 140px); min-height: 400px; }
+.leaflet-container { background: #1a1a2e; }
+.leaflet-popup-content-wrapper { background: #1f1f1f; color: #e8e8e8; border-radius: 16px; }
+.leaflet-popup-tip { background: #1f1f1f; }
+.leaflet-control-zoom a { width: 40px !important; height: 40px !important; line-height: 40px !important; background: #1f1f1f !important; color: #fff !important; }
+.leaflet-control-zoom a:hover { background: #f97316 !important; }
+
+.member-marker { width: 36px; height: 36px; background: linear-gradient(135deg, #22d3ee, #0891b2); border: 3px solid #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; font-weight: bold; box-shadow: 0 4px 12px rgba(34, 211, 238, 0.4); }
+.member-marker.me { background: linear-gradient(135deg, #fb923c, #ea580c); box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4); }
+
+.pin-marker { width: 32px; height: 32px; font-size: 24px; text-align: center; line-height: 32px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col h-screen">
+    
+    <!-- Header -->
+    <div class="bg-rider-card border-b border-rider-border px-4 py-3 flex items-center gap-3 flex-shrink-0">
+        <a href="{{ url_for('group_settings', code=group.code) }}" 
+           class="w-10 h-10 bg-rider-surface border border-rider-border rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </a>
+        <div class="flex-1">
+            <h1 class="font-display text-xl text-rider-text tracking-wide">{{ group.name|upper }} MAP</h1>
+            <p class="text-xs text-rider-muted"><span id="online-count">0</span> members online</p>
+        </div>
+        <a href="{{ url_for('group_chat', code=group.code) }}" 
+           class="w-10 h-10 bg-cyan-500/20 border border-cyan-500/50 rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
+            </svg>
+        </a>
+    </div>
+    
+    <!-- Map -->
+    <div id="group-map" class="flex-1"></div>
+    
+    <!-- Bottom Actions -->
+    <div class="bg-rider-card border-t border-rider-border p-3 flex gap-2">
+        <button onclick="centerOnMe()" class="flex-1 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text font-medium flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            My Location
+        </button>
+        <button onclick="openPinModal()" class="flex-1 py-3 bg-green-500/20 border border-green-500/50 rounded-xl text-green-400 font-medium flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            Add Pin
+        </button>
+    </div>
+</div>
+
+<!-- Add Pin Modal -->
+<div id="pin-modal" class="fixed inset-0 bg-black/90 z-50 hidden items-center justify-center p-4">
+    <div class="bg-rider-card rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div class="p-4 border-b border-rider-border flex justify-between items-center sticky top-0 bg-rider-card">
+            <span class="font-display text-lg text-rider-text">ADD PIN</span>
+            <button onclick="closePinModal()" class="text-rider-muted text-2xl">&times;</button>
+        </div>
+        <div class="p-4 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-rider-muted mb-2">Pin Name</label>
+                <input type="text" id="pin-name" placeholder="e.g. Meeting Point, Gas Station..."
+                       class="w-full px-4 py-3 bg-rider-bg border border-rider-border rounded-xl text-rider-text placeholder-rider-muted focus:border-green-500 focus:outline-none">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-rider-muted mb-2">Pin Type</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectPinType('meetup')" class="pin-type-btn active p-3 bg-rider-surface border-2 border-green-500 rounded-xl text-center" data-type="meetup">
+                        <span class="text-2xl">📍</span>
+                        <p class="text-xs text-rider-muted mt-1">Meetup</p>
+                    </button>
+                    <button type="button" onclick="selectPinType('destination')" class="pin-type-btn p-3 bg-rider-surface border border-rider-border rounded-xl text-center" data-type="destination">
+                        <span class="text-2xl">🏁</span>
+                        <p class="text-xs text-rider-muted mt-1">Destination</p>
+                    </button>
+                    <button type="button" onclick="selectPinType('fuel')" class="pin-type-btn p-3 bg-rider-surface border border-rider-border rounded-xl text-center" data-type="fuel">
+                        <span class="text-2xl">⛽</span>
+                        <p class="text-xs text-rider-muted mt-1">Fuel</p>
+                    </button>
+                    <button type="button" onclick="selectPinType('food')" class="pin-type-btn p-3 bg-rider-surface border border-rider-border rounded-xl text-center" data-type="food">
+                        <span class="text-2xl">🍔</span>
+                        <p class="text-xs text-rider-muted mt-1">Food</p>
+                    </button>
+                    <button type="button" onclick="selectPinType('scenic')" class="pin-type-btn p-3 bg-rider-surface border border-rider-border rounded-xl text-center" data-type="scenic">
+                        <span class="text-2xl">📸</span>
+                        <p class="text-xs text-rider-muted mt-1">Scenic</p>
+                    </button>
+                    <button type="button" onclick="selectPinType('warning')" class="pin-type-btn p-3 bg-rider-surface border border-rider-border rounded-xl text-center" data-type="warning">
+                        <span class="text-2xl">⚠️</span>
+                        <p class="text-xs text-rider-muted mt-1">Warning</p>
+                    </button>
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-rider-muted mb-2">Description (optional)</label>
+                <textarea id="pin-description" placeholder="Add details..."
+                          class="w-full px-4 py-3 bg-rider-bg border border-rider-border rounded-xl text-rider-text placeholder-rider-muted focus:border-green-500 focus:outline-none resize-none" rows="2"></textarea>
+            </div>
+            
+            <div class="bg-rider-surface border border-rider-border rounded-xl p-3">
+                <p class="text-sm text-rider-muted mb-2">📍 Location</p>
+                <p class="text-rider-text" id="pin-location-text">Tap on map to set location or use current</p>
+                <input type="hidden" id="pin-lat">
+                <input type="hidden" id="pin-lng">
+                <button type="button" onclick="useCurrentLocation()" class="mt-2 w-full py-2 bg-rider-card border border-rider-border rounded-lg text-sm text-rider-text">
+                    Use My Current Location
+                </button>
+            </div>
+            
+            <button onclick="createPin()" class="w-full py-4 bg-green-500 text-white font-bold rounded-xl">
+                Create Pin
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const GROUP_ID = {{ group.id }};
+let map, userLat = null, userLng = null;
+let memberMarkers = [], pinMarkers = [];
+let selectedPinType = 'meetup';
+let pendingPinLocation = null;
+
+const PIN_ICONS = {
+    meetup: '📍', destination: '🏁', fuel: '⛽',
+    food: '🍔', scenic: '📸', warning: '⚠️', custom: '📌'
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+    getLocation();
+    loadData();
+    setInterval(loadData, 5000);
+});
+
+function initMap() {
+    map = L.map('group-map').setView([55.95, -3.19], 10);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OSM &copy; CARTO', maxZoom: 20
+    }).addTo(map);
+    
+    // Click to set pin location
+    map.on('click', function(e) {
+        if (document.getElementById('pin-modal').classList.contains('flex')) {
+            document.getElementById('pin-lat').value = e.latlng.lat;
+            document.getElementById('pin-lng').value = e.latlng.lng;
+            document.getElementById('pin-location-text').textContent = e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5);
+        }
+    });
+}
+
+function getLocation() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.watchPosition(
+        pos => {
+            userLat = pos.coords.latitude;
+            userLng = pos.coords.longitude;
+            updateServerLocation();
+        },
+        err => console.log('Location error'),
+        { enableHighAccuracy: true, maximumAge: 10000 }
+    );
+}
+
+function updateServerLocation() {
+    if (!userLat) return;
+    fetch('/api/update-location', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({lat: userLat, lng: userLng})
+    }).catch(() => {});
+}
+
+function loadData() {
+    loadMembers();
+    loadPins();
+}
+
+function loadMembers() {
+    fetch('/api/group/' + GROUP_ID + '/locations')
+        .then(r => r.json())
+        .then(data => {
+            memberMarkers.forEach(m => map.removeLayer(m));
+            memberMarkers = [];
+            
+            let onlineCount = 0;
+            (data.members || []).forEach(m => {
+                onlineCount++;
+                const initial = (m.name || 'R').charAt(0).toUpperCase();
+                const icon = L.divIcon({
+                    html: '<div class="member-marker ' + (m.is_me ? 'me' : '') + '">' + initial + '</div>',
+                    className: '', iconSize: [36, 36], iconAnchor: [18, 18]
+                });
+                const marker = L.marker([m.lat, m.lng], { icon: icon, zIndexOffset: m.is_me ? 500 : 0 }).addTo(map);
+                marker.bindPopup('<b>' + escapeHtml(m.name) + '</b>' + (m.is_me ? ' (You)' : '') + '<br><span style="color:#888">' + escapeHtml(m.bike || '') + '</span>');
+                memberMarkers.push(marker);
+            });
+            
+            document.getElementById('online-count').textContent = onlineCount;
+        });
+}
+
+function loadPins() {
+    fetch('/api/group/' + GROUP_ID + '/pins')
+        .then(r => r.json())
+        .then(data => {
+            pinMarkers.forEach(m => map.removeLayer(m));
+            pinMarkers = [];
+            
+            (data.pins || []).forEach(p => {
+                const emoji = PIN_ICONS[p.pin_type] || '📌';
+                const icon = L.divIcon({
+                    html: '<div class="pin-marker">' + emoji + '</div>',
+                    className: '', iconSize: [32, 32], iconAnchor: [16, 16]
+                });
+                const marker = L.marker([p.lat, p.lng], { icon: icon }).addTo(map);
+                
+                let popupHtml = '<b>' + escapeHtml(p.name) + '</b>';
+                if (p.description) popupHtml += '<br><span style="color:#888">' + escapeHtml(p.description) + '</span>';
+                popupHtml += '<br><span style="color:#666;font-size:11px">by ' + escapeHtml(p.user_name) + '</span>';
+                if (p.is_mine) {
+                    popupHtml += '<br><button onclick="deletePin(' + p.id + ')" style="margin-top:8px;padding:4px 12px;background:#ef4444;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer">Delete</button>';
+                }
+                
+                marker.bindPopup(popupHtml);
+                pinMarkers.push(marker);
+            });
+        });
+}
+
+function centerOnMe() {
+    if (userLat && userLng) {
+        map.setView([userLat, userLng], 15);
+    } else {
+        alert('Location not available');
+    }
+}
+
+function openPinModal() {
+    document.getElementById('pin-modal').classList.remove('hidden');
+    document.getElementById('pin-modal').classList.add('flex');
+    document.getElementById('pin-name').value = '';
+    document.getElementById('pin-description').value = '';
+    document.getElementById('pin-lat').value = '';
+    document.getElementById('pin-lng').value = '';
+    document.getElementById('pin-location-text').textContent = 'Tap on map to set location or use current';
+    selectPinType('meetup');
+}
+
+function closePinModal() {
+    document.getElementById('pin-modal').classList.add('hidden');
+    document.getElementById('pin-modal').classList.remove('flex');
+}
+
+function selectPinType(type) {
+    selectedPinType = type;
+    document.querySelectorAll('.pin-type-btn').forEach(btn => {
+        btn.classList.remove('active', 'border-green-500', 'border-2');
+        btn.classList.add('border-rider-border', 'border');
+    });
+    const activeBtn = document.querySelector('.pin-type-btn[data-type="' + type + '"]');
+    if (activeBtn) {
+        activeBtn.classList.add('active', 'border-green-500', 'border-2');
+        activeBtn.classList.remove('border-rider-border', 'border');
+    }
+}
+
+function useCurrentLocation() {
+    if (userLat && userLng) {
+        document.getElementById('pin-lat').value = userLat;
+        document.getElementById('pin-lng').value = userLng;
+        document.getElementById('pin-location-text').textContent = userLat.toFixed(5) + ', ' + userLng.toFixed(5);
+    } else {
+        alert('Location not available');
+    }
+}
+
+function createPin() {
+    const name = document.getElementById('pin-name').value.trim();
+    const lat = document.getElementById('pin-lat').value;
+    const lng = document.getElementById('pin-lng').value;
+    
+    if (!name) { alert('Please enter a pin name'); return; }
+    if (!lat || !lng) { alert('Please set a location'); return; }
+    
+    fetch('/api/group/' + GROUP_ID + '/pins', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            name: name,
+            description: document.getElementById('pin-description').value,
+            pin_type: selectedPinType,
+            lat: parseFloat(lat),
+            lng: parseFloat(lng)
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            closePinModal();
+            loadPins();
+            map.setView([lat, lng], 14);
+        } else {
+            alert(data.error || 'Failed to create pin');
+        }
+    });
+}
+
+function deletePin(pinId) {
+    if (!confirm('Delete this pin?')) return;
+    
+    fetch('/api/group/' + GROUP_ID + '/pins/' + pinId, { method: 'DELETE' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                loadPins();
+            }
+        });
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+{% endblock %}
