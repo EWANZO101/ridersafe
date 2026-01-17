@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="px-4 pt-6 pb-4">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="font-display text-3xl text-rider-text tracking-wide">PROFILE</h1>
+        <a href="{{ url_for('logout') }}" 
+           class="text-rider-muted hover:text-rider-danger transition-colors text-sm font-medium">
+            Sign Out
+        </a>
+    </div>
+    
+    <!-- Profile Form -->
+    <form method="POST" class="space-y-5">
+        
+        <!-- Basic Info Card -->
+        <div class="bg-rider-card border border-rider-border rounded-xl p-5">
+            <h2 class="font-display text-lg text-rider-accent mb-4 tracking-wide">BASIC INFO</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-rider-muted mb-2">Full Name</label>
+                    <input type="text" id="name" name="name" value="{{ current_user.name }}" required
+                           class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                                  placeholder-rider-muted focus:border-rider-accent transition-colors">
+                </div>
+                
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-rider-muted mb-2">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" value="{{ current_user.phone or '' }}"
+                           class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                                  placeholder-rider-muted focus:border-rider-accent transition-colors"
+                           placeholder="+1 (555) 123-4567">
+                </div>
+                
+                <div>
+                    <label for="bike_info" class="block text-sm font-medium text-rider-muted mb-2">Bike Info</label>
+                    <input type="text" id="bike_info" name="bike_info" value="{{ current_user.bike_info or '' }}"
+                           class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                                  placeholder-rider-muted focus:border-rider-accent transition-colors"
+                           placeholder="e.g., 2023 Yamaha MT-07 - Blue">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Medical Info Card -->
+        <div class="bg-rider-card border border-rider-border rounded-xl p-5">
+            <h2 class="font-display text-lg text-rider-danger mb-4 tracking-wide">MEDICAL INFO</h2>
+            <p class="text-sm text-rider-muted mb-4">
+                This information will be visible to your group members in case of emergency.
+            </p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label for="blood_type" class="block text-sm font-medium text-rider-muted mb-2">Blood Type</label>
+                    <select id="blood_type" name="blood_type"
+                            class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                                   focus:border-rider-accent transition-colors">
+                        <option value="">Unknown / Not Set</option>
+                        <option value="A+" {% if current_user.blood_type == 'A+' %}selected{% endif %}>A+</option>
+                        <option value="A-" {% if current_user.blood_type == 'A-' %}selected{% endif %}>A-</option>
+                        <option value="B+" {% if current_user.blood_type == 'B+' %}selected{% endif %}>B+</option>
+                        <option value="B-" {% if current_user.blood_type == 'B-' %}selected{% endif %}>B-</option>
+                        <option value="AB+" {% if current_user.blood_type == 'AB+' %}selected{% endif %}>AB+</option>
+                        <option value="AB-" {% if current_user.blood_type == 'AB-' %}selected{% endif %}>AB-</option>
+                        <option value="O+" {% if current_user.blood_type == 'O+' %}selected{% endif %}>O+</option>
+                        <option value="O-" {% if current_user.blood_type == 'O-' %}selected{% endif %}>O-</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="medical_notes" class="block text-sm font-medium text-rider-muted mb-2">
+                        Medical Notes / Allergies
+                    </label>
+                    <textarea id="medical_notes" name="medical_notes" rows="3"
+                              class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                                     placeholder-rider-muted focus:border-rider-accent transition-colors resize-none"
+                              placeholder="Any allergies, conditions, or medications...">{{ current_user.medical_notes or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Location Settings Card -->
+        <div class="bg-rider-card border border-rider-border rounded-xl p-5">
+            <h2 class="font-display text-lg text-rider-success mb-4 tracking-wide">LOCATION SHARING</h2>
+            
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="font-medium text-rider-text">Share my location</p>
+                    <p class="text-sm text-rider-muted">Let group members see your position</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" name="location_sharing" class="sr-only peer"
+                           {% if current_user.location_sharing %}checked{% endif %}>
+                    <div class="w-12 h-7 bg-rider-surface border border-rider-border rounded-full peer 
+                                peer-checked:after:translate-x-full peer-checked:bg-rider-success/30
+                                peer-checked:border-rider-success
+                                after:content-[''] after:absolute after:top-0.5 after:left-0.5
+                                after:bg-rider-muted after:rounded-full after:h-6 after:w-6
+                                after:transition-all peer-checked:after:bg-rider-success"></div>
+                </label>
+            </div>
+        </div>
+        
+        <!-- Save Button -->
+        <button type="submit" 
+                class="btn-rider w-full py-4 bg-rider-accent text-white font-bold rounded-xl
+                       hover:bg-rider-accent/90 transition-all shadow-lg shadow-rider-accent/20">
+            Save Changes
+        </button>
+        
+    </form>
+    
+    <!-- Account Info -->
+    <div class="mt-8 pt-6 border-t border-rider-border">
+        <p class="text-sm text-rider-muted text-center">
+            Signed in as <span class="text-rider-text">{{ current_user.email }}</span>
+        </p>
+        {% if current_user.group %}
+        <p class="text-sm text-rider-muted text-center mt-2">
+            Member of <span class="text-rider-accent">{{ current_user.group.name }}</span>
+            {% if current_user.is_group_admin %}(Admin){% endif %}
+        </p>
+        {% endif %}
+    </div>
+    
+</div>
+{% endblock %}

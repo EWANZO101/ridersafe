@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col justify-center items-center px-6 py-12">
+    <div class="text-center">
+        <div class="inline-flex items-center justify-center w-20 h-20 bg-rider-card border border-rider-border rounded-2xl mb-6">
+            <svg class="w-10 h-10 text-rider-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+        </div>
+        
+        <h1 class="font-display text-6xl text-rider-danger mb-2">{{ code }}</h1>
+        <p class="text-xl text-rider-text mb-2">{{ message }}</p>
+        <p class="text-rider-muted mb-8">Something went wrong. Let's get you back on track.</p>
+        
+        <a href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('index') }}" 
+           class="inline-block px-6 py-3 bg-rider-accent text-white font-bold rounded-xl
+                  hover:bg-rider-accent/90 transition-all">
+            Back to Safety
+        </a>
+    </div>
+</div>
+{% endblock %}

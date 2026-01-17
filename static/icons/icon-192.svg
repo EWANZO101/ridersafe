@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a1a"/>
+      <stop offset="100%" style="stop-color:#0a0a0a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ff5500"/>
+      <stop offset="100%" style="stop-color:#ff3300"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="192" height="192" rx="42" fill="url(#bg)"/>
+  
+  <!-- Border -->
+  <rect x="4" y="4" width="184" height="184" rx="38" fill="none" stroke="#ff4400" stroke-width="3" opacity="0.3"/>
+  
+  <!-- Shield shape -->
+  <path d="M96 30 L150 55 L150 100 C150 130 130 155 96 170 C62 155 42 130 42 100 L42 55 Z" 
+        fill="none" stroke="url(#accent)" stroke-width="6" stroke-linejoin="round"/>
+  
+  <!-- Inner shield -->
+  <path d="M96 45 L138 65 L138 98 C138 122 122 142 96 155 C70 142 54 122 54 98 L54 65 Z" 
+        fill="url(#accent)" opacity="0.15"/>
+  
+  <!-- Motorcycle icon simplified -->
+  <g transform="translate(96, 95)">
+    <!-- Wheels -->
+    <circle cx="-28" cy="20" r="14" fill="none" stroke="#ff4400" stroke-width="4"/>
+    <circle cx="28" cy="20" r="14" fill="none" stroke="#ff4400" stroke-width="4"/>
+    
+    <!-- Body -->
+    <path d="M-28 20 L-15 0 L15 -5 L28 20" fill="none" stroke="#ff4400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    <!-- Handlebars -->
+    <path d="M10 -5 L20 -20 M10 -5 L0 -20" fill="none" stroke="#ff4400" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  
+  <!-- Alert badge -->
+  <circle cx="150" cy="42" r="24" fill="#ff2222"/>
+  <text x="150" y="50" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="28">!</text>
+</svg>

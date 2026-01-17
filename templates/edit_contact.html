@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Contact - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="px-4 pt-6 pb-4">
+    
+    <!-- Header -->
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ url_for('contacts') }}" 
+           class="w-10 h-10 bg-rider-card border border-rider-border rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </a>
+        <h1 class="font-display text-3xl text-rider-text tracking-wide">EDIT CONTACT</h1>
+    </div>
+    
+    <!-- Form -->
+    <form method="POST" class="space-y-5">
+        <div class="bg-rider-card border border-rider-border rounded-xl p-5 space-y-4">
+            
+            <div>
+                <label for="name" class="block text-sm font-medium text-rider-muted mb-2">Contact Name *</label>
+                <input type="text" id="name" name="name" value="{{ contact.name }}" required
+                       class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                              placeholder-rider-muted focus:border-rider-accent transition-colors">
+            </div>
+            
+            <div>
+                <label for="phone" class="block text-sm font-medium text-rider-muted mb-2">Phone Number *</label>
+                <input type="tel" id="phone" name="phone" value="{{ contact.phone }}" required
+                       class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                              placeholder-rider-muted focus:border-rider-accent transition-colors">
+            </div>
+            
+            <div>
+                <label for="relationship" class="block text-sm font-medium text-rider-muted mb-2">Relationship</label>
+                <select id="relationship" name="relationship"
+                        class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                               focus:border-rider-accent transition-colors">
+                    <option value="">Select...</option>
+                    <option value="Spouse" {% if contact.relationship == 'Spouse' %}selected{% endif %}>Spouse</option>
+                    <option value="Partner" {% if contact.relationship == 'Partner' %}selected{% endif %}>Partner</option>
+                    <option value="Parent" {% if contact.relationship == 'Parent' %}selected{% endif %}>Parent</option>
+                    <option value="Child" {% if contact.relationship == 'Child' %}selected{% endif %}>Child</option>
+                    <option value="Sibling" {% if contact.relationship == 'Sibling' %}selected{% endif %}>Sibling</option>
+                    <option value="Friend" {% if contact.relationship == 'Friend' %}selected{% endif %}>Friend</option>
+                    <option value="Doctor" {% if contact.relationship == 'Doctor' %}selected{% endif %}>Doctor</option>
+                    <option value="Other" {% if contact.relationship == 'Other' %}selected{% endif %}>Other</option>
+                </select>
+            </div>
+            
+            <div class="flex items-center gap-3 pt-2">
+                <input type="checkbox" id="is_primary" name="is_primary"
+                       {% if contact.is_primary %}checked{% endif %}
+                       class="w-5 h-5 bg-rider-surface border-rider-border rounded text-rider-danger 
+                              focus:ring-rider-danger focus:ring-offset-rider-bg">
+                <label for="is_primary" class="text-rider-text">
+                    <span class="font-medium">Set as primary contact</span>
+                    <p class="text-sm text-rider-muted">First contact shown in emergencies</p>
+                </label>
+            </div>
+            
+        </div>
+        
+        <button type="submit" 
+                class="btn-rider w-full py-4 bg-rider-accent text-white font-bold rounded-xl
+                       hover:bg-rider-accent/90 transition-all shadow-lg shadow-rider-accent/20">
+            Save Changes
+        </button>
+        
+    </form>
+    
+    <!-- Delete -->
+    <form method="POST" action="{{ url_for('delete_contact', contact_id=contact.id) }}" class="mt-4">
+        <button type="submit" 
+                onclick="return confirm('Are you sure you want to delete this contact?')"
+                class="w-full py-3 bg-transparent border border-rider-danger/50 text-rider-danger font-medium rounded-xl
+                       hover:bg-rider-danger/10 transition-colors">
+            Delete Contact
+        </button>
+    </form>
+    
+</div>
+{% endblock %}

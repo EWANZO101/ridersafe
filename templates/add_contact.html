@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Add Contact - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="px-4 pt-6 pb-4">
+    
+    <!-- Header -->
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ url_for('contacts') }}" 
+           class="w-10 h-10 bg-rider-card border border-rider-border rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </a>
+        <h1 class="font-display text-3xl text-rider-text tracking-wide">ADD CONTACT</h1>
+    </div>
+    
+    <!-- Form -->
+    <form method="POST" class="space-y-5">
+        <div class="bg-rider-card border border-rider-border rounded-xl p-5 space-y-4">
+            
+            <div>
+                <label for="name" class="block text-sm font-medium text-rider-muted mb-2">Contact Name *</label>
+                <input type="text" id="name" name="name" required
+                       class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                              placeholder-rider-muted focus:border-rider-accent transition-colors"
+                       placeholder="John Smith">
+            </div>
+            
+            <div>
+                <label for="phone" class="block text-sm font-medium text-rider-muted mb-2">Phone Number *</label>
+                <input type="tel" id="phone" name="phone" required
+                       class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                              placeholder-rider-muted focus:border-rider-accent transition-colors"
+                       placeholder="+1 (555) 123-4567">
+            </div>
+            
+            <div>
+                <label for="relationship" class="block text-sm font-medium text-rider-muted mb-2">Relationship</label>
+                <select id="relationship" name="relationship"
+                        class="w-full px-4 py-3 bg-rider-surface border border-rider-border rounded-xl text-rider-text
+                               focus:border-rider-accent transition-colors">
+                    <option value="">Select...</option>
+                    <option value="Spouse">Spouse</option>
+                    <option value="Partner">Partner</option>
+                    <option value="Parent">Parent</option>
+                    <option value="Child">Child</option>
+                    <option value="Sibling">Sibling</option>
+                    <option value="Friend">Friend</option>
+                    <option value="Doctor">Doctor</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <div class="flex items-center gap-3 pt-2">
+                <input type="checkbox" id="is_primary" name="is_primary"
+                       class="w-5 h-5 bg-rider-surface border-rider-border rounded text-rider-danger 
+                              focus:ring-rider-danger focus:ring-offset-rider-bg">
+                <label for="is_primary" class="text-rider-text">
+                    <span class="font-medium">Set as primary contact</span>
+                    <p class="text-sm text-rider-muted">First contact shown in emergencies</p>
+                </label>
+            </div>
+            
+        </div>
+        
+        <button type="submit" 
+                class="btn-rider w-full py-4 bg-rider-accent text-white font-bold rounded-xl
+                       hover:bg-rider-accent/90 transition-all shadow-lg shadow-rider-accent/20">
+            Add Contact
+        </button>
+        
+    </form>
+    
+</div>
+{% endblock %}

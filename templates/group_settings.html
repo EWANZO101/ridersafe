@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}{{ current_user.group.name }} - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="px-4 pt-6 pb-4">
+    
+    <!-- Header -->
+    <div class="flex items-center gap-4 mb-6">
+        <a href="{{ url_for('dashboard') }}" 
+           class="w-10 h-10 bg-rider-card border border-rider-border rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </a>
+        <div>
+            <h1 class="font-display text-3xl text-rider-text tracking-wide">{{ current_user.group.name|upper }}</h1>
+            <p class="text-sm text-rider-muted">{{ members|length }} member{% if members|length != 1 %}s{% endif %}</p>
+        </div>
+    </div>
+    
+    <!-- Invite Section -->
+    <div class="bg-rider-card border border-rider-border rounded-xl p-5 mb-6">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 bg-rider-accent/20 rounded-lg flex items-center justify-center">
+                <svg class="w-5 h-5 text-rider-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                </svg>
+            </div>
+            <div>
+                <h3 class="font-semibold text-rider-text">Invite Riders</h3>
+                <p class="text-sm text-rider-muted">Share link + code to invite</p>
+            </div>
+        </div>
+        
+        <!-- Group Code -->
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-rider-muted mb-2">Group Code</label>
+            <div class="flex items-center gap-2">
+                <div class="flex-1 px-4 py-3 bg-rider-surface border border-rider-border rounded-xl 
+                            text-center text-2xl font-display tracking-[0.3em] text-rider-accent">
+                    {{ current_user.group.code }}
+                </div>
+                <button onclick="copyText('{{ current_user.group.code }}')"
+                        class="w-12 h-12 bg-rider-surface border border-rider-border rounded-xl 
+                               flex items-center justify-center hover:bg-rider-card transition-colors">
+                    <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Invite Link -->
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-rider-muted mb-2">Invite Link</label>
+            <div class="flex items-center gap-2">
+                <input type="text" readonly value="{{ invite_link }}" id="invite-link"
+                       class="flex-1 px-4 py-3 bg-rider-surface border border-rider-border rounded-xl 
+                              text-rider-text text-sm truncate">
+                <button onclick="copyText('{{ invite_link }}')"
+                        class="w-12 h-12 bg-rider-surface border border-rider-border rounded-xl 
+                               flex items-center justify-center hover:bg-rider-card transition-colors">
+                    <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Share Button -->
+        <button onclick="shareInvite()" 
+                class="w-full py-3 bg-rider-accent text-white font-semibold rounded-xl
+                       hover:bg-rider-accent/90 transition-all">
+            Share Invite
+        </button>
+        
+        {% if current_user.is_group_admin %}
+        <form method="POST" action="{{ url_for('regenerate_invite') }}" class="mt-3">
+            <button type="submit" class="w-full py-2 text-rider-muted text-sm hover:text-rider-text transition-colors">
+                Regenerate invite link
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    
+    <!-- Members List -->
+    <div class="mb-6">
+        <h2 class="font-display text-xl text-rider-text mb-3 tracking-wide">MEMBERS</h2>
+        
+        <div class="space-y-2">
+            {% for member in members %}
+            <a href="{{ url_for('rider_info', user_id=member.id) }}" 
+               class="flex items-center gap-4 bg-rider-card border border-rider-border rounded-xl p-4 card-hover">
+                <div class="w-12 h-12 bg-rider-surface border border-rider-border rounded-full flex items-center justify-center flex-shrink-0">
+                    <span class="font-display text-xl text-rider-accent">{{ member.name[0]|upper }}</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <p class="font-semibold text-rider-text truncate">
+                            {{ member.name }}{% if member.id == current_user.id %} (You){% endif %}
+                        </p>
+                        {% if member.is_group_admin %}
+                        <span class="px-2 py-0.5 bg-rider-warning/20 text-rider-warning text-xs rounded-full">Admin</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-sm text-rider-muted truncate">{{ member.bike_info or 'No bike info' }}</p>
+                </div>
+                <svg class="w-5 h-5 text-rider-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Leave Group -->
+    <form method="POST" action="{{ url_for('leave_group') }}">
+        <button type="submit" 
+                onclick="return confirm('Are you sure you want to leave this group?')"
+                class="w-full py-3 bg-transparent border border-rider-danger/50 text-rider-danger font-medium rounded-xl
+                       hover:bg-rider-danger/10 transition-colors">
+            Leave Group
+        </button>
+    </form>
+    
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function copyText(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            // Show toast
+            const toast = document.createElement('div');
+            toast.className = 'toast animate-slide-up';
+            toast.innerHTML = `
+                <div class="flex items-center gap-3 px-5 py-3 rounded-lg shadow-xl bg-rider-success/20 border border-rider-success/40 text-rider-success">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    <span class="font-medium">Copied to clipboard!</span>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.remove();
+            }, 2000);
+        });
+    }
+    
+    async function shareInvite() {
+        const shareData = {
+            title: 'Join {{ current_user.group.name }} on RiderSafe',
+            text: 'Join my riding group on RiderSafe! Use code: {{ current_user.group.code }}',
+            url: '{{ invite_link }}'
+        };
+        
+        if (navigator.share) {
+            try {
+                await navigator.share(shareData);
+            } catch (err) {
+                copyText('{{ invite_link }}');
+            }
+        } else {
+            copyText('{{ invite_link }}');
+        }
+    }
+</script>
+{% endblock %}

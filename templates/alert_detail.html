@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}🚨 ALERT - {{ rider.name }} - RiderSafe{% endblock %}
+
+{% block content %}
+<div class="px-4 pt-6 pb-4">
+    
+    <!-- Alert Header -->
+    <div class="bg-rider-danger/30 border-2 border-rider-danger rounded-xl p-5 mb-6 danger-stripes animate-pulse-danger">
+        <div class="flex items-center gap-4">
+            <div class="w-16 h-16 bg-rider-danger rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" 
+                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <div>
+                <p class="font-display text-2xl text-rider-danger tracking-wide">🚨 RIDER DOWN</p>
+                <p class="text-rider-text text-lg font-semibold">{{ rider.name }}</p>
+                <p class="text-rider-muted text-sm">
+                    {{ alert.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                </p>
+            </div>
+        </div>
+        
+        {% if alert.message %}
+        <div class="mt-4 pt-4 border-t border-rider-danger/30">
+            <p class="text-rider-text">{{ alert.message }}</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Location Map -->
+    {% if alert.lat and alert.lng %}
+    <div class="bg-rider-card border border-rider-border rounded-xl overflow-hidden mb-6">
+        <div id="alert-map" style="height: 200px; width: 100%;"></div>
+        <div class="p-4 flex items-center justify-between">
+            <div>
+                <p class="text-rider-muted text-sm">Last known location</p>
+                <p class="text-rider-text font-mono text-sm">{{ alert.lat|round(6) }}, {{ alert.lng|round(6) }}</p>
+            </div>
+            <a href="https://maps.google.com/?q={{ alert.lat }},{{ alert.lng }}" target="_blank"
+               class="px-4 py-2 bg-rider-accent text-white font-semibold rounded-lg text-sm">
+                Open in Maps
+            </a>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Rider Info -->
+    <div class="bg-rider-card border border-rider-border rounded-xl p-5 mb-6">
+        <h3 class="font-display text-lg text-rider-accent mb-4 tracking-wide">RIDER INFO</h3>
+        
+        <div class="flex items-center gap-4 mb-4">
+            <div class="w-14 h-14 bg-rider-surface border border-rider-border rounded-full flex items-center justify-center">
+                <span class="font-display text-2xl text-rider-accent">{{ rider.name[0]|upper }}</span>
+            </div>
+            <div class="flex-1">
+                <p class="font-semibold text-rider-text text-lg">{{ rider.name }}</p>
+                {% if rider.bike_info %}
+                <p class="text-rider-muted">🏍️ {{ rider.bike_info }}</p>
+                {% endif %}
+            </div>
+            {% if rider.phone %}
+            <a href="tel:{{ rider.phone }}" 
+               class="w-12 h-12 bg-rider-success rounded-xl flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                </svg>
+            </a>
+            {% endif %}
+        </div>
+        
+        {% if rider.blood_type %}
+        <div class="flex items-center justify-between py-2 border-t border-rider-border">
+            <span class="text-rider-muted">Blood Type</span>
+            <span class="font-bold text-rider-danger text-lg">{{ rider.blood_type }}</span>
+        </div>
+        {% endif %}
+        
+        {% if rider.medical_notes %}
+        <div class="pt-2 border-t border-rider-border">
+            <span class="text-rider-muted text-sm">Medical Notes</span>
+            <p class="text-rider-text mt-1">{{ rider.medical_notes }}</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Emergency Contacts -->
+    <div class="mb-6">
+        <h3 class="font-display text-xl text-rider-text mb-3 tracking-wide">EMERGENCY CONTACTS</h3>
+        
+        {% if contacts %}
+        <div class="space-y-3">
+            {% for contact in contacts %}
+            <div class="bg-rider-card border border-rider-border rounded-xl p-4 
+                        {% if contact.is_primary %}border-l-4 border-l-rider-danger bg-rider-danger/5{% endif %}">
+                <div class="flex items-center gap-4">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-semibold text-rider-text">{{ contact.name }}</h4>
+                            {% if contact.is_primary %}
+                            <span class="px-2 py-0.5 bg-rider-danger/20 text-rider-danger text-xs rounded-full font-bold">
+                                PRIMARY
+                            </span>
+                            {% endif %}
+                        </div>
+                        {% if contact.relationship %}
+                        <p class="text-sm text-rider-muted">{{ contact.relationship }}</p>
+                        {% endif %}
+                        <p class="text-rider-accent font-medium mt-1">{{ contact.phone }}</p>
+                    </div>
+                    
+                    <!-- Large Call Button -->
+                    <a href="tel:{{ contact.phone }}" 
+                       class="w-16 h-16 bg-rider-success rounded-xl flex items-center justify-center flex-shrink-0
+                              active:scale-95 transition-transform shadow-lg shadow-rider-success/30">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-rider-card border border-rider-border rounded-xl p-6 text-center">
+            <p class="text-rider-muted">No emergency contacts on file.</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Resolve Alert -->
+    {% if alert.status == 'active' %}
+    <div class="space-y-3">
+        <form method="POST" action="{{ url_for('resolve_alert', alert_id=alert.id) }}">
+            <input type="hidden" name="status" value="resolved">
+            <button type="submit" 
+                    class="w-full py-4 bg-rider-success text-white font-bold rounded-xl
+                           hover:bg-rider-success/90 transition-all">
+                ✓ Situation Resolved
+            </button>
+        </form>
+        
+        <form method="POST" action="{{ url_for('resolve_alert', alert_id=alert.id) }}">
+            <input type="hidden" name="status" value="false_alarm">
+            <button type="submit" 
+                    class="w-full py-3 bg-rider-card border border-rider-border text-rider-muted font-medium rounded-xl
+                           hover:bg-rider-surface transition-colors">
+                Mark as False Alarm
+            </button>
+        </form>
+    </div>
+    {% else %}
+    <div class="bg-rider-card border border-rider-border rounded-xl p-4 text-center">
+        <p class="text-rider-success font-semibold">
+            {% if alert.status == 'resolved' %}
+            ✓ Alert Resolved
+            {% else %}
+            Alert marked as false alarm
+            {% endif %}
+        </p>
+        {% if alert.resolved_by %}
+        <p class="text-rider-muted text-sm mt-1">
+            by {{ alert.resolved_by.name }} at {{ alert.resolved_at.strftime('%I:%M %p') }}
+        </p>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if alert.lat and alert.lng %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const map = L.map('alert-map', {
+        zoomControl: false,
+        attributionControl: false
+    }).setView([{{ alert.lat }}, {{ alert.lng }}], 15);
+    
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19
+    }).addTo(map);
+    
+    // Emergency marker
+    const icon = L.divIcon({
+        className: '',
+        html: `<div style="
+            background: #ff2222;
+            border: 3px solid #0a0a0a;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(255, 34, 34, 0.6);
+            animation: pulse 1.5s ease-in-out infinite;
+        ">
+            <span style="color: white; font-weight: bold;">!</span>
+        </div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+    });
+    
+    L.marker([{{ alert.lat }}, {{ alert.lng }}], { icon }).addTo(map);
+</script>
+<style>
+    @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(255, 34, 34, 0.6); }
+        50% { box-shadow: 0 0 0 15px rgba(255, 34, 34, 0); }
+    }
+</style>
+{% endif %}
+{% endblock %}
